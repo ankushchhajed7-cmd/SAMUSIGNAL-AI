@@ -15,7 +15,7 @@ const hm = t => new Date(t).toLocaleTimeString('en-GB', {...IST, hour: '2-digit'
 const vc = v => v === 'SELL' ? 'var(--dn)' : 'var(--up)';
 function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600) }
 
-const S = {papers: LS.get('dc_papers', []), popen: new Set(), pNote: '', sym: LS.get('dc_sym', 'XAU/USD'), tgt: LS.get('dc_tgt', 1), busy: false, step: '', last: LS.get('dc_last', null),
+const S = {papers: LS.get('dc_papers', []), popen: new Set(), pNote: '', sym: LS.get('dc_sym', 'XAU/USD'), tgt: LS.get('dc_tgt', 1), busy: false, step: '', last: (l => l && Date.now() - l.at <= MAX_MS ? l : null)(LS.get('dc_last', null)),   /* v1.41.2: 5 min se purana faisla nahi dikhta */
   hist: LS.get('dc_hist', []), accts: [], pick: LS.get('dc_acct', []), send: null};
 if(!SPECS[S.sym]) S.sym = 'XAU/USD';
 
@@ -370,7 +370,18 @@ function render(){
 }
 function clock(){ const c = $('clock'); if(c) c.innerHTML = `<b>${hm(Date.now())}</b><br>IST` }
 
+/* v1.41.2: user — "analysis 5 min ke baad hat jaana chahiye" (purana faisla dikh kar galat trade na ho) */
+function expireLast(){
+  if(S.last && Date.now() - S.last.at > MAX_MS){
+    S.last = null; LS.set('dc_last', null);
+    S.step = '⏱ Pichhla analysis 5 min se purana tha — hata diya. Naye faisle ke liye dobara ANALYZE karo.';
+    if(!S.send) render();
+  }
+}
+if(!S.last) LS.set('dc_last', null);
 render(); clock(); loadAccts(); check(); paperUpdate();
+setInterval(expireLast, 15e3);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) expireLast() });
 setInterval(() => { if(!document.hidden) paperUpdate() }, 30e3);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) paperUpdate() });
-setInterval(() => { clock(); check(); if(S.last && !S.last.oldShown && Date.now() - S.last.at > MAX_MS){ S.last.oldShown = true; if(!S.send) render() } }, 60e3);
+setInterval(() => { clock(); check() }, 60e3);

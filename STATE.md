@@ -148,6 +148,9 @@ Link: `.../SAMUSIGNAL-AI/news.html`
 - Pairs page tabs: ★ Favourites · Majors · EUR Cross · GBP Cross · AUD / NZD · CAD / CHF / JPY · Metals · Crypto (search pehle jaisa sab me).
 - Scanner: naya chips row (sab + 7 group, har ek me ginti — upar wale AI sahmat / achhe / saare filter ke hisaab se), LS `sxG`. Sirf dikhane ka filter — scan / AI check / paper / alert saare pair par wahi.
 
+## v1.41.2 — BUY ya SELL: faisla 5 min baad apne aap hat-ta (1 Dec 2026, user)
+- User: "ek din baad bhi wahi purana analysis dikhta hai — 5 min ke baad remove ho jaana chahiye". Ab page khulte hi 5 min se purana `sai_dc_last` saaf, aur har 15 sec / app wapas aane par jaanch -> card hat-ta + sandesh "Pichhla analysis 5 min se purana tha — hata diya". Record (📒) me wo faisla rehta hai. Playwright: 10 min purana nahi dikha, 2 min wala dikha.
+
 ## v1.41.1 — BUY ya SELL: Gemini model / limit fix (28 Nov 2026)
 - User screenshot: "Sirf 0 agent ne jawab diya — This model models/gemini-2.5-flash-lite is no longer available to new users". decide.js ki model list purani thi, band model yaad nahi hota tha, aur aakhri (bekaar) galti dikhti thi.
 - Ab: model list key se (`/models`, 6 ghante cache `sai_gList`, sirf flash), band model 24 ghante yaad (`sai_gDead`, ai.js ke saath saanjha), 429 par agla model, aakhri galti me sabse kaam ki wajah (limit > vyast > band). 7 agent ek saath nahi — max 3 (per-minute limit). Playwright: band + limit wale model chhod kar agla; sab par limit -> "Gemini ki limit poori (free key) — 1-2 min baad dobara, ya kal".
