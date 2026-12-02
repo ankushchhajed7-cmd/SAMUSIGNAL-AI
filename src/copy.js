@@ -1,4 +1,4 @@
-/* 🔁 COPY TRADING v1.1.1 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.1.2 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
@@ -184,6 +184,7 @@ function vpsView(){
   if(v){
     x += `<div class="row"><span>Version</span><b>${esc(v.ver)}</b></div>
       <div class="row"><span>RAM खाली</span><b>${v.ram ? (v.ram.free / 1024).toFixed(1) + ' / ' + (v.ram.total / 1024).toFixed(1) + ' GB' : '—'}</b></div>
+      <div class="row"><span>C: खाली</span><b style="color:${v.disk != null && v.disk < 3 ? '#ff8a95' : 'inherit'}">${v.disk != null ? v.disk.toFixed(1) + ' GB' + (v.disk < 3 ? ' ⚠️ कम — नया MT5 नहीं बनेगा' : '') : '—'}</b></div>
       <div class="row"><span>MT5</span><span class="l2" style="text-align:right">${esc(v.mt5 || 'नहीं मिला')}</span></div>
       <div class="row"><span>EA</span><span>${v.ea ? '✅ तैयार' : '⚠️ ' + esc(v.eaMsg || 'तैयार नहीं')}</span></div>
       <div class="row"><span>चाबी</span><span class="mono">${esc(S.fp)} ${S.pin === S.fp ? '✅' : ''}</span></div>

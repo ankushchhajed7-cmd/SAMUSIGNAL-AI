@@ -1,5 +1,8 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.42.2 (copy page v1.1.2) — VPS tab me C: khaali jagah
+- Purane VPS ki C: bhar gayi (143 MB khaali / 49.4 GB) — Copy Manager v1.03 report me `disk` (GB); 3 GB se kam par laal + "नया MT5 नहीं बनेगा".
+
 ## v1.42.1 (copy page v1.1.1) — saaf sandesh
 - User: "pehle VPS pe Copy Manager lagao" aa raha tha. Ye sandesh VPS chuna na ho tab bhi aata tha. Ab: chalu VPS hai -> "यही मेरा VPS दबाएँ"; report purani -> "X min से चुप"; koi report nahi -> VPS tab me jaanch ke kadam (SamuCopy2 folder, helper.log, manager.log, Firebase 401). VPS tab bina chune bhi aakhri VPS ki report + Firebase error dikhata hai.
 
