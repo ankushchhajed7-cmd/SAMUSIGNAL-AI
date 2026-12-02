@@ -1,5 +1,8 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.43.1 (copy page v1.1.3) — login na ho to asli wajah
+- Slave 414627008 (Exness-MT5Trial6) "login nahi hua". Copy Manager v1.05 naye MT5 ke log (`tlog`) + pehchaan (`why` / `whyTxt`: AUTH / NOCONN / CHART / EA / OKLOGIN) bhejta; page "और" me dikhata.
+
 ## v1.43.0 — NEWS aur SENTINEL page hataye (2 Dec 2026)
 - User: "News aur Sentinel ke page bhi hata do, abhi zarurat nahi". Hataye: `news.html`, `sentinel.html`, `src/news.js`, `src/sentinel.js`, `src/newsrules.js`, `src/newsbrief.js`, `tests/news.test.mjs`, `tests/newsbrief.test.mjs`; sw.js shell se bhi.
 - RAKHA: `src/sentinelrules.js` (+ `tests/sentinel.test.mjs`, `tools/sentinel-report.mjs`) — Samusignal VPS scanner (`vps-scanner/scanner.mjs` ENG_FILES) GitHub Pages se yahi file padhta hai (FX SENTINEL auto paper). Hatane se scanner tootega. VPS ka Sentinel paper band karna ho to alag kaam (scanner).

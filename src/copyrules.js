@@ -4,7 +4,7 @@
               /copy2/st/<login>   <- VPS (master ke trades / slave ke copied trades)
               /copy2/vpsl/<chaabi> <- har VPS ki report (chaabi, RAM, terminals, log)
               /copy2/pin          <- app: kaun sa VPS chalega (sirf wahi MT5 chalata hai) */
-export const COPY_VERSION = '1.1.2';
+export const COPY_VERSION = '1.1.3';
 
 export const DEF_CFG = {lotMode: 'SAME', mult: 1, fixLot: 0.01, maxLot: 1, reverse: false, sltp: true, copyOld: false, copyPend: true,
   maxDev: 0, maxPos: 50, ddUsd: 0, ddClose: false, symMap: '', suffix: '', symMode: 'ALL', symList: ''};

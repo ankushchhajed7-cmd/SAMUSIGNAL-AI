@@ -1,4 +1,4 @@
-/* 🔁 COPY TRADING v1.1.2 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.1.3 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
@@ -118,7 +118,10 @@ function accRow(a, isM){
 }
 
 function detail(a, st, isM){
-  if(!st || !st.login) return '<div class="note" style="margin-top:8px">अभी VPS से data नहीं आया।</div>';
+  if(!st || !st.login){
+    if(st && st.tlog && st.tlog.length) return `<div class="det">${st.whyTxt ? `<div class="st b">🔎 ${esc(st.whyTxt)}</div>` : ''}<div class="note">VPS पर नए MT5 की log (आख़िरी लाइनें):</div><div class="note mono" style="font-size:10.5px;word-break:break-word">${st.tlog.map(esc).join('<br>')}</div></div>`;
+    return '<div class="note" style="margin-top:8px">अभी VPS से data नहीं आया।</div>';
+  }
   let h = '<div class="det">';
   if(isM){
     h += st.pos && st.pos.length ? `<table><tr><th>Symbol</th><th>Type</th><th>Lot</th><th>P/L</th></tr>${st.pos.map(p =>
