@@ -1,5 +1,14 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.42.0 — 🔁 COPY TRADING page (copy.html) — 2 Dec 2026
+- User: VPS pe apne 2 account hamesha; app se koi bhi MASTER + uske neeche kai SLAVE, VPS pe kuch badle bina. Naya system yahan alag (Samusignal ka purana COPY tab waise hi).
+- Files: `copy.html`, `src/copy.js` (UI), `src/copyrules.js` (pure niyam), `tests/copy.test.mjs` (4). Home par "🔁 COPY TRADING" button (index.html). sw.js shell me teeno.
+- Firebase: `/copy2/acc/<login>` {login, role M/S, server, name, enc, on, master, cfg{lotMode, mult, fixLot, maxLot, reverse, sltp, copyOld, copyPend, maxDev, maxPos, ddUsd, ddClose, symMap, suffix, symMode, symList}, chartSym, cmd, cmdId}; VPS likhta `/copy2/st/<login>`, `/copy2/vps`.
+- Password: VPS ki public chaabi (`/copy2/vps/pub`) se RSA-OAEP-SHA256 taala phone par hi. Chaabi ki pehchaan pehli baar "हाँ, यह मेरा VPS है" se pin (`sai_copy_fp`); badle to chetavni. Pin ke bina account save nahi.
+- Tabs: COPY (master card + slave list, ON/OFF, और / Edit / सब बंद / हटाओ, loss limit reset), अकाउंट (form), VPS (haal, RAM, terminals, log, install line).
+- VPS side: Samusignal repo `copy-manager/` (Copy Manager v1.00) + Reader v1.03 + Executor v1.07.
+- Page ka browser screenshot is session me nahi liya ja saka (permission) — tests + syntax check hi.
+
 ## NEWS SIGNAL page (news.html) — v1.0.0
 Alag page, baaki app (index.html, src/app.js, sw.js, package.json, purane tests) ko chhoota nahi.
 Link: `.../SAMUSIGNAL-AI/news.html`
