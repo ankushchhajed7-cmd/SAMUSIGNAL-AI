@@ -6,7 +6,7 @@ import {accounts, orders, sendLimit, ORDER_ST} from './bridge.js';
 import {aiCheck, aiShot, aiCouncil} from './ai.js';
 import {FLOW_SYMS, REST, WS, bookStats, decide, windowStats, whaleCut} from './flow.js';
 
-export const VERSION = '1.43.1';
+export const VERSION = '1.44.0';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const IC = {chart: '<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
@@ -1006,6 +1006,14 @@ function show(sc){
   if(sc === 'council') renderCPage();
   if(sc === 'scan') renderScan();
   if(sc === 'flow') flowStart(); else if(FL.timer || FL.ws) flowStop();
+  document.body.classList.toggle('gkOn', sc === 'gold'); if(sc === 'gold') gkOpen();   /* v1.44.0 */
+}
+/* v1.44.0: 🥇 GOLD — SAMU GOLD KILLER Command app ki copy (gold-killer/, workflow gold-killer-sync har ghante taaza).
+   Ek hi github.io domain = GK app wala hi token (PIN lock), settings, wahi EA. Pehli baar kholne par load, phir chalta rehta (PIN dobara nahi). */
+function gkFit(){ const n = $('nav'); document.documentElement.style.setProperty('--gkNav', (n ? n.offsetHeight : 72) + 'px') }
+function gkOpen(){
+  gkFit(); const f = $('gkFrame');
+  if(f && !f.getAttribute('src')){ f.addEventListener('load', () => { const m = $('gkMsg'); if(m) m.style.display = 'none' }, {once: true}); f.setAttribute('src', 'gold-killer/index.html') }
 }
 function boot(){
   document.querySelectorAll('[data-ic]').forEach(e => { e.innerHTML = icon(e.dataset.ic, e.dataset.ic === 'spark' ? '#1a1408' : 'currentColor', e.dataset.ic === 'spark' && e.closest('.fab') ? 28 : e.dataset.ic === 'spark' ? 18 : 22) });
@@ -1015,6 +1023,8 @@ function boot(){
   $('nav').addEventListener('click', e => { const a = e.target.closest('a'); if(!a) return; e.preventDefault(); if(a.id === 'fab') runAnalyze(); else show(a.dataset.s) });
   $('tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if(!b) return; st.tf = b.dataset.tf; LS.set('tf', st.tf); homeChart && homeChart.ch.priceScale('right').applyOptions({autoScale: true}); loadHome() });
   $('pairBtn').onclick = () => show('pairs');
+  $('gkBtn').onclick = () => show('gold');   /* v1.44.0 */
+  window.addEventListener('resize', () => { if(st.scr === 'gold') gkFit() });
   setInterval(() => { const e = st.scr === 'council' && $('cSec'), r = e && cPick(); if(r && r.council && r.council.t0) e.textContent = Math.round((Date.now() - r.council.t0) / 1000) + ' sec · आमतौर पर 15–40 sec' }, 1000);
   $('sxBtn').onclick = () => { show('scan'); if(!SX.rows.length || Date.now() - SX.at > 15 * 60000) runScan(false) };
   $('sxBack').innerHTML = icon('back', '#f3efe6', 18); $('sxBack').onclick = () => show('home');
@@ -1062,6 +1072,7 @@ function boot(){
   $('clrHist').onclick = async () => { if(await dlg('History साफ़ करें?', 'सारे signals और नतीजे इस फ़ोन से हट जाएँगे।', 'साफ़ करो', 'Cancel')){ st.hist = []; saveHist(); toast('साफ़ हो गया') } };
   $('shotIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) fromShot(f) };
   /* v1.0.1: "#keys=<base64 JSON>" link se keys (SamuSignal doosre browser / address par ho tab) — hash server pe nahi jaata, padhte hi URL se hata dete hain */
+  if(/^#gold$/i.test(location.hash)) show('gold');   /* v1.44.0: seedha link .../SAMUSIGNAL-AI/#gold */
   if(location.hash.startsWith('#keys=')){
     try{ importKeys(location.hash) }catch(e){ toast('Keys link गलत है') }
     history.replaceState(null, '', location.pathname + location.search);

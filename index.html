@@ -38,6 +38,15 @@ header.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe
 .hTools #cBtn{background:linear-gradient(135deg,#ffd6e0,#e0607f 45%,#ffe8ee 62%,#f0899f);color:#2a0a12;box-shadow:0 0 10px rgba(240,137,159,0.45),inset 0 0 0 1px rgba(255,232,238,0.6)}
 .hTools #flowBtn{background:linear-gradient(135deg,#d2efff,#3d9fe0 45%,#e8f7ff 62%,#7cc4f0);color:#061a2a;box-shadow:0 0 10px rgba(124,196,240,0.45),inset 0 0 0 1px rgba(232,247,255,0.6)}
 .hTools #newsBtn{background:linear-gradient(135deg,#f4f4f4,#9aa3ad 45%,#ffffff 62%,#c7cdd4);color:#15181c;box-shadow:0 0 10px rgba(199,205,212,0.4),inset 0 0 0 1px rgba(255,255,255,0.6)}
+/* v1.44.0: 🥇 SAMU GOLD KILLER — GK Command app isi app me (gold-killer/), neeche patti me GOLD */
+nav.bar.gk6{grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,4fr) minmax(0,2fr) minmax(0,2fr) minmax(0,2fr);padding-left:4px;padding-right:4px}
+nav.bar.gk6 a{font-size:9.5px;white-space:nowrap}
+#gkBtn{background:linear-gradient(120deg,#ffd86b 0%,#ffb800 40%,#fff1b8 58%,#ffb800 100%);box-shadow:0 0 16px rgba(255,184,0,0.5)}
+#gkWrap{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(480px,100%);bottom:var(--gkNav,72px);z-index:15;background:#030303}
+#gkWrap iframe{display:block;width:100%;height:100%;border:0;background:#030303}
+#gkMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#F6D98A;font-size:13px;font-weight:700;letter-spacing:1px;pointer-events:none}
+body.gkOn nav.bar .fab span.c,body.gkOn nav.bar .fab .fring{display:none}
+body.gkOn nav.bar .fab b.fsr{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:9.5px;color:var(--mu)}
 .dcBtn{display:block;width:calc(100% - 36px);margin:8px 18px 0;height:44px;border-radius:14px;border:0;font-family:inherit;font-weight:800;font-size:14px;letter-spacing:1px;color:#1a1408;background:linear-gradient(120deg,#f7e08a 0%,#e8c35a 35%,#fff3b0 55%,#e8c35a 100%);box-shadow:0 0 14px rgba(232,195,90,0.45);cursor:pointer}
 .hTools #senBtn{background:linear-gradient(180deg,#141109,#000);color:#e8c35a;font-weight:800;box-shadow:0 0 10px rgba(232,195,90,0.4),inset 0 0 0 1px #e8c35a}
 .hTools #refBtn{background:linear-gradient(135deg,#cbf7e0,#2fbf7a 45%,#eafff3 62%,#6fdca6);color:#062014;box-shadow:0 0 10px rgba(111,220,166,0.45),inset 0 0 0 1px rgba(234,255,243,0.6)}
@@ -164,6 +173,8 @@ nav.bar .fab b.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:r
 <button id="refBtn" aria-label="Refresh"><span class="ti" id="refIc"></span><span>Refresh</span></button>
 <div class="hLive"><span class="live off" id="srcPill"><i></i>OFF</span><span>Data</span></div></div>
 <!-- v1.39.0: 🎯 BUY YA SELL? — 5 AI agent + behes + judge (scalp $1/$2) + MT5 -->
+<!-- v1.44.0: 🥇 SAMU GOLD KILLER — GK Command app isi app me -->
+<button id="gkBtn" class="dcBtn">🥇 SAMU GOLD KILLER · START / STOP</button>
 <button id="dcBtn" class="dcBtn" onclick="location.href='decide.html'">🎯 BUY YA SELL? · 5 AI AGENT</button>
 <!-- v1.42.0: 🔁 COPY TRADING — master -> kai slave, VPS Copy Manager khud MT5 banata hai -->
 <button id="cpBtn" class="dcBtn" onclick="location.href='copy.html'">🔁 COPY TRADING · MASTER → SLAVES</button>
@@ -283,10 +294,13 @@ nav.bar .fab b.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:r
 </section>
 </div>
 
-<nav class="bar" id="nav">
+<!-- v1.44.0: 🥇 GOLD — SAMU GOLD KILLER Command app (gold-killer/, har ghante sync) -->
+<section class="scr" id="s-gold"><div id="gkWrap"><div id="gkMsg">🥇 GOLD KILLER खुल रहा है…</div><iframe id="gkFrame" title="SAMU GOLD KILLER"></iframe></div></section>
+
+<nav class="bar gk6" id="nav">
 <a href="#" data-s="home" class="on"><span data-ic="chart"></span>Chart</a><a href="#" data-s="his"><span data-ic="clock"></span>History</a>
 <a href="#" class="fab" id="fab" aria-label="ANALYZE"><svg class="fring" viewBox="0 0 102 102" aria-hidden="true"><defs><path id="fringP" d="M51,51 m-40,0 a40,40 0 1,1 80,0 a40,40 0 1,1 -80,0"/></defs><text><textPath href="#fringP">A  N  A  L  Y  Z  E</textPath></text></svg><span class="c" data-ic="spark"></span><b class="fsr">ANALYZE</b></a>
-<a href="#" data-s="pairs"><span data-ic="list"></span>Pairs</a><a href="#" data-s="set"><span data-ic="gear"></span>Settings</a></nav>
+<a href="#" data-s="gold"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="14.5" r="6"></circle><path d="M8.5 3h7L13 8.6h-2z"></path><path d="M12 11.8v5.4"></path></svg></span>GOLD</a><a href="#" data-s="pairs"><span data-ic="list"></span>Pairs</a><a href="#" data-s="set"><span data-ic="gear"></span>Settings</a></nav>
 
 <!-- SCAN -->
 <div class="ov" id="scan"><div class="sheet"><div style="display:flex;align-items:center;gap:10px"><span class="metal" style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center" data-ic="spark"></span>

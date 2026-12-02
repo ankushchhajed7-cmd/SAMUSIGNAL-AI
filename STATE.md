@@ -1,5 +1,14 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.44.0 — 🥇 GOLD: SAMU GOLD KILLER isi app me (2 Dec 2026)
+- User: "do repo check karne padte hain — GK Command app SAMUSIGNAL AI me merge karo, alag page; purana GK app chalta rahe; button home par bhi aur neeche patti me bhi; transfer ke baad mujhe kuch badalna na pade". (Pehle galti se Samusignal v10.12.0 me laga tha — wahan se hatana hai.)
+- `gold-killer/` = repo SAMU-GOLD-KILLER-COMMAND (main) ki app files ki hu-ba-hu copy (index.html, sw.js, manifest.json, icons/, data/, strategy/; EA / tests / docs nahi). Abhi GK v1.4.4.
+- `.github/workflows/gold-killer-sync.yml`: har ghante (:23) + "Run workflow" — GK repo ka tar.gz (public, token nahi) → `gold-killer/` (rsync --delete), badla ho tabhi commit. GK app me naya version = yahan apne aap.
+- `index.html`: home par sabse upar "🥇 SAMU GOLD KILLER · START / STOP" (`#gkBtn`), neeche patti 6 button (`nav.bar.gk6`: Chart · History · ANALYZE · GOLD · Pairs · Settings, ANALYZE beech me hi), screen `s-gold` = poori screen iframe `gold-killer/index.html`; GOLD par ANALYZE gola chhupta (GK ki apni neeche patti na dhake), sirf "ANALYZE" likha.
+- `src/app.js`: `show('gold')` → `gkOpen()` (pehli baar load, phir chalta rehta — PIN / alert dobara nahi), `gkFit()`; seedha link `#gold`.
+- Ek hi domain (ankushchhajed7-cmd.github.io) → GK app ka PIN-lock token (`sgkc_tok`), settings (`sgkc_cfg`) wahi; wahi EA (GK repo `live` branch). EA / VPS / GK repo me kuch nahi badla.
+- `sw.js`: `/gold-killer/` ko nahi chhoota (GK ka apna SW), activate me sirf `sai-*` cache hatata. `tests/gold.test.mjs` (3). npm test 81/81. Playwright 360px: GOLD par GK v1.4.4 poora, home button bhi, page error 0.
+
 ## v1.43.1 (copy page v1.1.3) — login na ho to asli wajah
 - Slave 414627008 (Exness-MT5Trial6) "login nahi hua". Copy Manager v1.05 naye MT5 ke log (`tlog`) + pehchaan (`why` / `whyTxt`: AUTH / NOCONN / CHART / EA / OKLOGIN) bhejta; page "और" me dikhata.
 

@@ -1,0 +1,53 @@
+name: Gold Killer Sync
+
+# v1.44.0 — SAMUSIGNAL AI ka 🥇 GOLD page = SAMU GOLD KILLER Command app ki copy (gold-killer/).
+# Har ghante public repo ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND (main) se taaza copy.
+# Kuch badla ho tabhi commit. GK app me naya version aaye to SAMUSIGNAL AI me apne aap — haath se kuch nahi.
+# Sirf app ki files: .github, ea, tests, CLAUDE.md, STATE.md, README.md nahi aate.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:        # Actions tab → "Run workflow" = abhi taaza karo
+
+concurrency:
+  group: gold-killer-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: GK Command app lao
+        run: |
+          set -e
+          rm -rf /tmp/gk && mkdir -p /tmp/gk
+          curl -fsSL --retry 3 https://codeload.github.com/ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND/tar.gz/refs/heads/main \
+            | tar -xz -C /tmp/gk --strip-components=1
+          # suraksha: app ki asli file na ho to kuch mat chhedo
+          test -s /tmp/gk/index.html
+          grep -q "APP_VERSION" /tmp/gk/index.html
+          rsync -a --delete \
+            --exclude .git --exclude .github --exclude ea --exclude tests \
+            --exclude CLAUDE.md --exclude STATE.md --exclude README.md \
+            /tmp/gk/ gold-killer/
+          grep -o "APP_VERSION = '[^']*'" gold-killer/index.html || true
+
+      - name: Badla ho to commit
+        run: |
+          git add -A gold-killer
+          if git diff --cached --quiet; then echo "Kuch naya nahi"; exit 0; fi
+          V=$(grep -o "APP_VERSION = '[^']*'" gold-killer/index.html | cut -d"'" -f2)
+          git config user.name "gold-killer-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "GOLD page: GK Command app v${V} copy taaza"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep 5
+          done
+          exit 1
