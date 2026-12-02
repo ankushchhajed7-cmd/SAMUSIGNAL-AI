@@ -1,5 +1,10 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.43.0 — NEWS aur SENTINEL page hataye (2 Dec 2026)
+- User: "News aur Sentinel ke page bhi hata do, abhi zarurat nahi". Hataye: `news.html`, `sentinel.html`, `src/news.js`, `src/sentinel.js`, `src/newsrules.js`, `src/newsbrief.js`, `tests/news.test.mjs`, `tests/newsbrief.test.mjs`; sw.js shell se bhi.
+- RAKHA: `src/sentinelrules.js` (+ `tests/sentinel.test.mjs`, `tools/sentinel-report.mjs`) — Samusignal VPS scanner (`vps-scanner/scanner.mjs` ENG_FILES) GitHub Pages se yahi file padhta hai (FX SENTINEL auto paper). Hatane se scanner tootega. VPS ka Sentinel paper band karna ho to alag kaam (scanner).
+- Neeche purane NEWS / SENTINEL sections sirf itihaas ke liye.
+
 ## v1.42.3 — home se 📰 News aur 🛡️ Sentinel button hataye (2 Dec 2026)
 - User: "News aur Sentinel ka option hata do". Sirf home toolbar ke do button hate (grid 7 -> 5: Scan · Council · Flow · Refresh · Data). `news.html` / `sentinel.html` files + VPS scanner ka Sentinel auto paper waise hi (link se khulte hain).
 
