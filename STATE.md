@@ -1,5 +1,9 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.42.0 (copy page v1.1.0) — VPS chunna
+- Har VPS ka Copy Manager `/copy2/vpsl/<chaabi>` me report; page chalu VPS ki list dikhata hai, "यही मेरा VPS" -> `/copy2/pin` (+ local pin). Sirf chuna VPS MT5 chalata hai (do VPS = do baar copy ka khatra khatam). VPS badalne par confirm + har account ka password dobara.
+- Abhi jaanch purane VPS pe (VPS Helper v1.08 ne manager rakha), baad me naya VPS.
+
 ## v1.42.0 — 🔁 COPY TRADING page (copy.html) — 2 Dec 2026
 - User: VPS pe apne 2 account hamesha; app se koi bhi MASTER + uske neeche kai SLAVE, VPS pe kuch badle bina. Naya system yahan alag (Samusignal ka purana COPY tab waise hi).
 - Files: `copy.html`, `src/copy.js` (UI), `src/copyrules.js` (pure niyam), `tests/copy.test.mjs` (4). Home par "🔁 COPY TRADING" button (index.html). sw.js shell me teeno.

@@ -2,8 +2,9 @@
    VPS: Samusignal/copy-manager (Copy Manager v1.00) har account ke liye apna MT5 banata hai.
    Firebase:  /copy2/acc/<login>  <- app likhta hai (password TAALE me: VPS ki RSA chaabi se)
               /copy2/st/<login>   <- VPS (master ke trades / slave ke copied trades)
-              /copy2/vps          <- VPS report (chaabi, RAM, terminals, log) */
-export const COPY_VERSION = '1.0.0';
+              /copy2/vpsl/<chaabi> <- har VPS ki report (chaabi, RAM, terminals, log)
+              /copy2/pin          <- app: kaun sa VPS chalega (sirf wahi MT5 chalata hai) */
+export const COPY_VERSION = '1.1.0';
 
 export const DEF_CFG = {lotMode: 'SAME', mult: 1, fixLot: 0.01, maxLot: 1, reverse: false, sltp: true, copyOld: false, copyPend: true,
   maxDev: 0, maxPos: 50, ddUsd: 0, ddClose: false, symMap: '', suffix: '', symMode: 'ALL', symList: ''};

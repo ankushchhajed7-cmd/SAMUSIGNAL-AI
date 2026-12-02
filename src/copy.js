@@ -1,4 +1,4 @@
-/* 🔁 COPY TRADING v1.0.0 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.1.0 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
@@ -11,7 +11,7 @@ const usd = v => (v >= 0 ? '+' : '−') + Math.abs(+v || 0).toFixed(2);
 const money = v => (+v || 0).toLocaleString('en-US', {maximumFractionDigits: 2});
 const INSTALL = "[Net.ServicePointManager]::SecurityProtocol='Tls12';iex(iwr https://raw.githubusercontent.com/ankushchhajed7-cmd/samusignal/main/copy-manager/install.ps1 -UseBasicParsing).Content";
 
-const S = {tab: LS.get('copy_tab', 'list'), acc: {}, st: {}, vps: null, at: 0, err: '', fp: '', pin: LS.get('copy_fp', ''),
+const S = {tab: LS.get('copy_tab', 'list'), acc: {}, st: {}, vps: null, vpsl: {}, rpin: '', at: 0, err: '', fp: '', pin: LS.get('copy_fp', ''),
   form: null, open: LS.get('copy_open', {}), busy: false};
 
 /* ---------- Firebase ---------- */
@@ -23,9 +23,12 @@ async function fb(method, p, body){
 }
 async function load(){
   try{
-    const [acc, st, vps] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/st'), fb('GET', 'copy2/vps')]);
-    S.acc = acc || {}; S.st = st || {}; S.vps = vps; S.at = Date.now(); S.err = '';
-    S.fp = vps && vps.pub && vps.pub.n ? await fingerprint(vps.pub.n) : '';
+    const [acc, st, vpsl, rpin] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/st'), fb('GET', 'copy2/vpsl'), fb('GET', 'copy2/pin')]);
+    S.acc = acc || {}; S.st = st || {}; S.vpsl = vpsl || {}; S.rpin = rpin || ''; S.at = Date.now(); S.err = '';
+    /* chuna hua VPS (Firebase /copy2/pin); chaabi ki pehchaan khud dobara nikaal ke milao */
+    const v = S.rpin && S.vpsl[S.rpin];
+    S.vps = v && v.pub && v.pub.n && await fingerprint(v.pub.n) === S.rpin ? v : null;
+    S.fp = S.vps ? S.rpin : '';
   }catch(e){ S.err = e.message }
   render();
 }
@@ -48,13 +51,23 @@ function render(){
 }
 
 function keyBanner(){
-  if(!S.fp || S.pin === S.fp) return '';
+  if(!S.fp) return vpsPick();
+  if(S.pin === S.fp) return '';
   const changed = S.pin && S.pin !== S.fp;
   return `<div class="alert ${changed ? '' : 'g'}">${changed
     ? '⚠️ VPS की चाबी <b>बदल गई</b> (पहले ' + esc(S.pin) + ')। नया VPS लगाया है तो ठीक है — वरना कोई और VPS बनकर पासवर्ड माँग सकता है। नए VPS पर सारे पासवर्ड दोबारा डालने होंगे।'
     : '🔐 VPS की पासवर्ड-चाबी: install window में जो चाबी दिखी, वही यहाँ है?'}
     <div class="mono" style="font-size:16px;font-weight:800;color:var(--gold);margin:6px 0">${esc(S.fp)}</div>
-    <button class="btn gold" data-act="pin" style="height:38px">हाँ, यह मेरा VPS है</button></div>`;
+    <button class="btn gold" data-act="pin" data-l="${esc(S.fp)}" style="height:38px">हाँ, यह मेरा VPS है</button></div>`;
+}
+/* कोई VPS नहीं चुना — जिन VPS पर Copy Manager चालू है उनकी list */
+function vpsPick(){
+  const now = Date.now();
+  const live = Object.entries(S.vpsl).filter(([fp, v]) => v && v.at && now - v.at < 120e3);
+  if(!live.length) return '';
+  return `<div class="alert g">🖥 <b>कौन सा VPS कॉपी चलाएगा?</b> सिर्फ़ चुना हुआ VPS MT5 चलाएगा, बाकी चुप रहेंगे (ताकि ट्रेड दो बार कॉपी न हो)। install window में दिखी चाबी से मिलाकर चुनें।
+    ${live.map(([fp, v]) => `<div class="row" style="align-items:center"><span><b class="mono" style="color:var(--gold)">${esc(fp)}</b><br><span class="l2">${esc(v.host || '')} · RAM ${v.ram ? (v.ram.total / 1024).toFixed(0) + ' GB' : '—'} · ${v.terms ? Object.keys(v.terms).length : 0} terminal</span></span>
+      <button class="btn gold sm" data-act="pin" data-l="${esc(fp)}">यही मेरा VPS</button></div>`).join('')}</div>`;
 }
 
 function listView(){
@@ -161,6 +174,7 @@ function vpsView(){
       <div class="row"><span>MT5</span><span class="l2" style="text-align:right">${esc(v.mt5 || 'नहीं मिला')}</span></div>
       <div class="row"><span>EA</span><span>${v.ea ? '✅ तैयार' : '⚠️ ' + esc(v.eaMsg || 'तैयार नहीं')}</span></div>
       <div class="row"><span>चाबी</span><span class="mono">${esc(S.fp)} ${S.pin === S.fp ? '✅' : ''}</span></div>
+      <div class="row"><span>Host</span><b>${esc(v.host || '—')}</b></div>
       <div class="row"><span>Terminals</span><b>${v.terms ? Object.keys(v.terms).length : 0}</b></div>`;
     if(v.terms) x += Object.entries(v.terms).map(([l, t]) => `<div class="row"><span class="mono">${esc(l)} · ${t.role === 'M' ? 'MASTER' : 'SLAVE'}</span><span class="l2">${t.run ? '🟢 चालू' : '🔴 बंद'} ${esc(t.msg || '')}</span></div>`).join('');
     if(v.log && v.log.length) x += `<div class="note mono" style="font-size:10.5px;margin-top:8px">${v.log.slice().reverse().map(esc).join('<br>')}</div>`;
@@ -171,7 +185,7 @@ function vpsView(){
     <div class="mono note" style="word-break:break-all;background:rgba(0,0,0,.4);border-radius:10px;padding:8px;margin:8px 0;color:var(--tx)">${esc(INSTALL)}</div>
     <button class="btn ghost" data-act="copycmd" style="height:38px;width:100%">📋 लाइन कॉपी करें</button>
     <ol class="note" start="3" style="padding-left:18px;margin:8px 0 0"><li>Notepad में FirebaseAuth भरा हो तो बस बंद करें।</li>
-    <li>Window में दिखी चाबी यहाँ से मिलाकर "हाँ, यह मेरा VPS है" दबाएँ।</li>
+    <li>Window में दिखी चाबी यहाँ से मिलाकर "यही मेरा VPS" दबाएँ। (पुराने VPS पर VPS Helper ने भी Copy Manager रखा हो तो वह चुप रहेगा।)</li>
     <li>VPS से <b>Sign out न करें</b> — सिर्फ़ Disconnect (×) करें, वरना MT5 बंद हो जाएँगे।</li></ol></div>`;
   return x;
 }
@@ -198,7 +212,14 @@ async function save(){
 }
 async function act(a, login){
   const acc = S.acc[login];
-  if(a === 'pin'){ S.pin = S.fp; LS.set('copy_fp', S.fp); toast('चाबी पक्की — अब अकाउंट जोड़ सकते हैं'); render(); return }
+  if(a === 'pin'){
+    const fp = login || S.fp, v = S.vpsl[fp];
+    if(!v || !v.pub || await fingerprint(v.pub.n) !== fp){ toast('इस VPS की चाबी ठीक नहीं'); return }
+    const others = Object.keys(S.acc).length && S.rpin && S.rpin !== fp;
+    if(others && !confirm('VPS बदल रहे हैं। पुराना VPS अपने MT5 बंद कर देगा। नए VPS पर हर अकाउंट का पासवर्ड दोबारा (Edit से) डालना होगा। आगे बढ़ें?')) return;
+    try{ await fb('PUT', 'copy2/pin', fp) }catch(e){ toast(e.message); return }
+    S.pin = fp; LS.set('copy_fp', fp); toast('VPS चुना + चाबी पक्की — अब अकाउंट जोड़ सकते हैं'); load(); return
+  }
   if(a === 'more'){ S.open[login] = !S.open[login]; LS.set('copy_open', S.open); render(); return }
   if(a === 'addslave'){ S.form = newForm('S', login); S.tab = 'add'; render(); return }
   if(a === 'cancel'){ S.form = null; S.tab = 'list'; render(); return }
