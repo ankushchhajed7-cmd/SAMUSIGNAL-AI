@@ -1,5 +1,8 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.42.1 (copy page v1.1.1) — saaf sandesh
+- User: "pehle VPS pe Copy Manager lagao" aa raha tha. Ye sandesh VPS chuna na ho tab bhi aata tha. Ab: chalu VPS hai -> "यही मेरा VPS दबाएँ"; report purani -> "X min से चुप"; koi report nahi -> VPS tab me jaanch ke kadam (SamuCopy2 folder, helper.log, manager.log, Firebase 401). VPS tab bina chune bhi aakhri VPS ki report + Firebase error dikhata hai.
+
 ## v1.42.0 (copy page v1.1.0) — VPS chunna
 - Har VPS ka Copy Manager `/copy2/vpsl/<chaabi>` me report; page chalu VPS ki list dikhata hai, "यही मेरा VPS" -> `/copy2/pin` (+ local pin). Sirf chuna VPS MT5 chalata hai (do VPS = do baar copy ka khatra khatam). VPS badalne par confirm + har account ka password dobara.
 - Abhi jaanch purane VPS pe (VPS Helper v1.08 ne manager rakha), baad me naya VPS.

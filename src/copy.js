@@ -1,4 +1,4 @@
-/* 🔁 COPY TRADING v1.1.0 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.1.1 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
@@ -38,8 +38,17 @@ let tT = 0;
 function toast(m){ const el = $('toast'); el.textContent = m; el.style.display = 'block'; clearTimeout(tT); tT = setTimeout(() => { el.style.display = 'none' }, 3500) }
 
 /* ---------- render ---------- */
+/* Firebase me jitne VPS ne report bheji (naya pehle) */
+const cands = () => Object.entries(S.vpsl || {}).filter(([k, v]) => v && v.at).sort((a, b) => b[1].at - a[1].at);
+/* VPS chuna nahi gaya to saaf batao: chalu VPS hai (chuno) / chup hai / mila hi nahi */
+function noVps(){
+  const c = cands(), now = Date.now();
+  if(c.some(([k, v]) => now - v.at < 120e3)) return {txt: 'VPS मिला — ऊपर "यही मेरा VPS" दबाएँ', cls: 'warn'};
+  if(c.length) return {txt: 'VPS Copy Manager ' + Math.round((now - c[0][1].at) / 60e3) + ' min से चुप', cls: 'bad'};
+  return {txt: S.at ? 'VPS से अभी कोई रिपोर्ट नहीं — 🖥 VPS tab देखें' : 'जाँच रहे हैं…', cls: S.at ? 'bad' : 'warn'};
+}
 function render(){
-  const h = vpsHealth(S.vps, Date.now());
+  const h = S.vps ? vpsHealth(S.vps, Date.now()) : noVps();
   const pinOk = S.fp && S.pin === S.fp;
   $('chips').innerHTML = `<span class="pill ${h.cls}">🖥 ${esc(h.txt)}</span>` +
     (S.fp ? `<span class="pill ${pinOk ? 'ok' : 'warn'}">🔐 ${pinOk ? 'चाबी पक्की' : 'चाबी पक्की करें'}</span>` : '') +
@@ -166,8 +175,12 @@ function formView(){
 }
 
 function vpsView(){
-  const v = S.vps, h = vpsHealth(v, Date.now());
+  const c0 = cands()[0];
+  const v = S.vps || (c0 ? c0[1] : null), h = S.vps ? vpsHealth(v, Date.now()) : noVps();
   let x = `<div class="card"><h3>VPS Copy Manager</h3><div class="row"><span>हाल</span><span class="pill ${h.cls}">${esc(h.txt)}</span></div>`;
+  if(S.err) x += `<div class="st b">Firebase: ${esc(S.err)}</div>`;
+  if(!S.vps && v) x += `<div class="note">नीचे आख़िरी रिपोर्ट भेजने वाला VPS (${esc(c0[0])}) — अभी चुना नहीं गया, ${Math.round((Date.now() - v.at) / 1000)} sec पहले की रिपोर्ट।</div>`;
+  if(!v && S.at) x += `<div class="note">Firebase में किसी VPS की रिपोर्ट नहीं (<b>/copy2/vpsl</b> खाली)। VPS पर देखें:<br>1) <b>C:\\SamuCopy2</b> फ़ोल्डर बना? नहीं → VPS Helper ने अभी नहीं रखा: <b>C:\\SamuVpsHelper\\helper.log</b> में "Copy Manager" वाली लाइन देखें, या नीचे वाली install लाइन खुद चला दें।<br>2) बना है → <b>C:\\SamuCopy2\\manager.log</b> की आख़िरी लाइनें देखें (Firebase 401 = config.json में fbAuth नहीं)।</div>`;
   if(v){
     x += `<div class="row"><span>Version</span><b>${esc(v.ver)}</b></div>
       <div class="row"><span>RAM खाली</span><b>${v.ram ? (v.ram.free / 1024).toFixed(1) + ' / ' + (v.ram.total / 1024).toFixed(1) + ' GB' : '—'}</b></div>
@@ -196,7 +209,7 @@ async function save(){
   const f = S.form, editing = f.edit;
   const errs = validate(f, S.acc, editing);
   if(errs.length){ toast(errs[0]); return }
-  if(!S.vps || !S.vps.pub) { toast('पहले VPS पर Copy Manager लगाएँ (🖥 VPS tab)'); return }
+  if(!S.vps || !S.vps.pub) { toast(noVps().txt); return }
   if(S.pin !== S.fp){ toast('पहले VPS की चाबी पक्की करें (ऊपर पीला डिब्बा)'); return }
   S.busy = true; render();
   try{
