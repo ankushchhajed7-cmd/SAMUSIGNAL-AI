@@ -1,5 +1,8 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.42.3 — home se 📰 News aur 🛡️ Sentinel button hataye (2 Dec 2026)
+- User: "News aur Sentinel ka option hata do". Sirf home toolbar ke do button hate (grid 7 -> 5: Scan · Council · Flow · Refresh · Data). `news.html` / `sentinel.html` files + VPS scanner ka Sentinel auto paper waise hi (link se khulte hain).
+
 ## v1.42.2 (copy page v1.1.2) — VPS tab me C: khaali jagah
 - Purane VPS ki C: bhar gayi (143 MB khaali / 49.4 GB) — Copy Manager v1.03 report me `disk` (GB); 3 GB se kam par laal + "नया MT5 नहीं बनेगा".
 

@@ -27,7 +27,7 @@ input,select{font-family:inherit}
 .scr{display:none}.scr.on{display:block;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 header.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 6px}
-.hTools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 18px 0;padding:6px;border-radius:14px;border:1px solid rgba(232,195,90,0.35);background:linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.015))}
+.hTools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 18px 0;padding:6px;border-radius:14px;border:1px solid rgba(232,195,90,0.35);background:linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.015))}
 .hTools button,.hTools .hLive{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:6px 1px;border-radius:10px;background:transparent;border:0;color:var(--mu);font:inherit;font-size:9.5px;font-weight:700;letter-spacing:0;white-space:nowrap;cursor:pointer}
 .hTools button:active{background:rgba(232,195,90,0.12)}
 /* v1.20.4: Scan sabse alag — sunehra dabba + halki chamak; Auto scan ON = kone me hara AUTO */
@@ -161,8 +161,6 @@ nav.bar .fab b.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:r
 <button id="sxBtn" aria-label="Scanner"><span class="ti">📋</span><span>Scan</span><span class="sxAutoB" id="sxAutoB">AUTO</span></button>
 <button id="cBtn" aria-label="AI Council"><span class="ti">🧠</span><span>Council</span></button>
 <button id="flowBtn" aria-label="Order Flow"><span class="ti">🐋</span><span>Flow</span></button>
-<button id="newsBtn" aria-label="News Signal" onclick="location.href='news.html'"><span class="ti">📰</span><span>News</span></button>
-<button id="senBtn" aria-label="FX Sentinel" onclick="location.href='sentinel.html'"><span class="ti">🛡️</span><span>Sentinel</span></button>
 <button id="refBtn" aria-label="Refresh"><span class="ti" id="refIc"></span><span>Refresh</span></button>
 <div class="hLive"><span class="live off" id="srcPill"><i></i>OFF</span><span>Data</span></div></div>
 <!-- v1.39.0: 🎯 BUY YA SELL? — 5 AI agent + behes + judge (scalp $1/$2) + MT5 -->
