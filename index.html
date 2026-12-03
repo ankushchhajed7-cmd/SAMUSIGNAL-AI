@@ -42,8 +42,13 @@ header.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe
 nav.bar.gk6{grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,4fr) minmax(0,2fr) minmax(0,2fr) minmax(0,2fr);padding-left:4px;padding-right:4px}
 nav.bar.gk6 a{font-size:9.5px;white-space:nowrap}
 #gkBtn{background:linear-gradient(120deg,#ffd86b 0%,#ffb800 40%,#fff1b8 58%,#ffb800 100%);box-shadow:0 0 16px rgba(255,184,0,0.5)}
-#gkWrap{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(480px,100%);bottom:var(--gkNav,72px);z-index:15;background:#030303}
-#gkWrap iframe{display:block;width:100%;height:100%;border:0;background:#030303}
+#gkWrap{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(480px,100%);bottom:var(--gkNav,72px);z-index:15;background:#030303;display:flex;flex-direction:column}
+#gkWrap iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#030303}
+/* v1.44.1: GOLD page par upar BACK patti */
+#gkTop{flex:none;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#050403;border-bottom:1px solid #3a2f1e}
+#gkBack{display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:19px;border:1px solid #8c6e2f;background:linear-gradient(180deg,#1d170d,#0c0a07);color:#F6D98A;font-family:inherit;font-weight:800;font-size:13px;letter-spacing:1px;cursor:pointer}
+#gkBack:active{transform:scale(.96)}
+#gkTop span{font-size:11px;letter-spacing:2px;color:#a39780;font-weight:700}
 #gkMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#F6D98A;font-size:13px;font-weight:700;letter-spacing:1px;pointer-events:none}
 body.gkOn nav.bar .fab span.c,body.gkOn nav.bar .fab .fring{display:none}
 body.gkOn nav.bar .fab b.fsr{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:9.5px;color:var(--mu)}
@@ -295,7 +300,7 @@ nav.bar .fab b.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:r
 </div>
 
 <!-- v1.44.0: 🥇 GOLD — SAMU GOLD KILLER Command app (gold-killer/, har ghante sync) -->
-<section class="scr" id="s-gold"><div id="gkWrap"><div id="gkMsg">🥇 GOLD KILLER खुल रहा है…</div><iframe id="gkFrame" title="SAMU GOLD KILLER"></iframe></div></section>
+<section class="scr" id="s-gold"><div id="gkWrap"><div id="gkTop"><button id="gkBack" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>BACK</button><span>SAMUSIGNAL AI</span></div><div id="gkMsg">🥇 GOLD KILLER खुल रहा है…</div><iframe id="gkFrame" title="SAMU GOLD KILLER"></iframe></div></section>
 
 <nav class="bar gk6" id="nav">
 <a href="#" data-s="home" class="on"><span data-ic="chart"></span>Chart</a><a href="#" data-s="his"><span data-ic="clock"></span>History</a>

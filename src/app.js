@@ -6,7 +6,7 @@ import {accounts, orders, sendLimit, ORDER_ST} from './bridge.js';
 import {aiCheck, aiShot, aiCouncil} from './ai.js';
 import {FLOW_SYMS, REST, WS, bookStats, decide, windowStats, whaleCut} from './flow.js';
 
-export const VERSION = '1.44.0';
+export const VERSION = '1.44.1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const IC = {chart: '<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
@@ -996,6 +996,7 @@ function flRender(){
 
 /* ---------------- nav ---------------- */
 function show(sc){
+  if(sc === 'gold' && st.scr !== 'gold'){ st.gkFrom = st.scr || 'home'; try{ history.pushState({gk: 1}, '') }catch(e){} }   /* v1.44.1: phone ka back bhi GOLD se wapas */
   st.scr = sc; document.querySelectorAll('.scr').forEach(x => x.classList.toggle('on', x.id === 's-' + sc));
   document.querySelectorAll('nav.bar a[data-s]').forEach(a => a.classList.toggle('on', a.dataset.s === sc || ((sc === 'res' || sc === 'council') && a.dataset.s === 'home')));
   window.scrollTo(0, 0);
@@ -1010,6 +1011,7 @@ function show(sc){
 }
 /* v1.44.0: 🥇 GOLD — SAMU GOLD KILLER Command app ki copy (gold-killer/, workflow gold-killer-sync har ghante taaza).
    Ek hi github.io domain = GK app wala hi token (PIN lock), settings, wahi EA. Pehli baar kholne par load, phir chalta rehta (PIN dobara nahi). */
+function gkLeave(){ const b = st.gkFrom && st.gkFrom !== 'gold' ? st.gkFrom : 'home'; show(b) }
 function gkFit(){ const n = $('nav'); document.documentElement.style.setProperty('--gkNav', (n ? n.offsetHeight : 72) + 'px') }
 function gkOpen(){
   gkFit(); const f = $('gkFrame');
@@ -1024,6 +1026,9 @@ function boot(){
   $('tfs').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if(!b) return; st.tf = b.dataset.tf; LS.set('tf', st.tf); homeChart && homeChart.ch.priceScale('right').applyOptions({autoScale: true}); loadHome() });
   $('pairBtn').onclick = () => show('pairs');
   $('gkBtn').onclick = () => show('gold');   /* v1.44.0 */
+  /* v1.44.1: GOLD page ka BACK — jahan se aaye wahin wapas (warna Chart) */
+  $('gkBack').onclick = () => { if(history.state && history.state.gk) history.back(); else gkLeave() };
+  window.addEventListener('popstate', () => { if(st.scr === 'gold') gkLeave() });
   window.addEventListener('resize', () => { if(st.scr === 'gold') gkFit() });
   setInterval(() => { const e = st.scr === 'council' && $('cSec'), r = e && cPick(); if(r && r.council && r.council.t0) e.textContent = Math.round((Date.now() - r.council.t0) / 1000) + ' sec · आमतौर पर 15–40 sec' }, 1000);
   $('sxBtn').onclick = () => { show('scan'); if(!SX.rows.length || Date.now() - SX.at > 15 * 60000) runScan(false) };

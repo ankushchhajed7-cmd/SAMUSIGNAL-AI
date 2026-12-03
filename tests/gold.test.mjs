@@ -16,3 +16,8 @@ test('GOLD page: SW gold-killer/ ko nahi chhoota, GK cache nahi mitata', () => {
   const s = readFileSync('sw.js', 'utf8');
   assert.match(s, /\/gold-killer\//); assert.match(s, /startsWith\('sai-'\)/);
 });
+test('GOLD page: upar BACK button (v1.44.1)', () => {
+  const h = readFileSync('index.html', 'utf8'), a = readFileSync('src/app.js', 'utf8');
+  assert.match(h, /id="gkTop"/); assert.match(h, /id="gkBack"/);
+  assert.match(a, /\$\('gkBack'\)\.onclick/); assert.match(a, /function gkLeave\(\)/); assert.match(a, /addEventListener\('popstate'/);
+});

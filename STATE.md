@@ -1,5 +1,11 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.44.1 — 🥇 GOLD page par BACK button (3 Dec 2026)
+- User: "gold killer me jaane ke baad wapas aane ke liye upar back ka button nahi hai".
+- `index.html`: `#gkWrap` me iframe ke upar patti `#gkTop` — sone jaisa `#gkBack` (← BACK) + "SAMUSIGNAL AI". iframe ab flex:1 (patti ke neeche bacha hissa).
+- `src/app.js`: GOLD kholte hi `history.pushState({gk:1})` + `st.gkFrom` (kahan se aaye). BACK / phone ka back (`popstate`) → `gkLeave()` = pichhli screen (Chart / Pairs / ...), warna Chart.
+- `gold-killer/` ko haath nahi lagaya (sync workflow har ghante badalta hai).
+
 ## v1.44.0 — 🥇 GOLD: SAMU GOLD KILLER isi app me (2 Dec 2026)
 - User: "do repo check karne padte hain — GK Command app SAMUSIGNAL AI me merge karo, alag page; purana GK app chalta rahe; button home par bhi aur neeche patti me bhi; transfer ke baad mujhe kuch badalna na pade". (Pehle galti se Samusignal v10.12.0 me laga tha — wahan se hatana hai.)
 - `gold-killer/` = repo SAMU-GOLD-KILLER-COMMAND (main) ki app files ki hu-ba-hu copy (index.html, sw.js, manifest.json, icons/, data/, strategy/; EA / tests / docs nahi). Abhi GK v1.4.4.
