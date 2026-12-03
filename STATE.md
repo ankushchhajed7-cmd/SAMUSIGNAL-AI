@@ -1,6 +1,11 @@
 # STATE — SAMUSIGNAL AI
 
 
+## v1.46.2 — home ke teeno bade button ka alag rang (3 Dec 2026)
+- User: 🥇 GOLD KILLER · 🎯 BUY YA SELL · 🔁 COPY TRADING — teeno ka rang alag, dark theme me thoda colourful mirror finish.
+- `index.html`: `#gkBtn` sunehra (pehle jaisa), `#dcBtn` hara-teal, `#cpBtn` jamuni; teeno par upar ka safed chamak (`::after`) + andar ki patli lakeer.
+- Sirf CSS; kaam / click pehle jaisa. Test: teeno ke gradient alag.
+
 ## v1.46.1 (copy page v1.2.0) — Edit me account number badlo (3 Dec 2026)
 - User: "Edit dabaya, naye account ki detail daali, save kiya to ho jaana chahiye — hatane ki zarurat na pade". Ab Edit me Login badal sakte: naya password zaroori; save par ek Firebase multi-path PATCH `/copy2`: naya `acc/<new>`, `acc/<old>` + `st/<old>` null, aur master ho to uske saare slave `master` -> naya. Confirm me khule trade / slave ki ginti. Copy Manager purana terminal band + naya chalu khud karta hai.
 - `replacePlan()` + validate (origLogin) — tests copy.test.mjs.
