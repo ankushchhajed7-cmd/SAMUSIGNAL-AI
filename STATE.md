@@ -1,6 +1,9 @@
 # STATE — SAMUSIGNAL AI
 
 
+
+## v1.46.3 (copy page v1.3.0) — VPS tab: Copy wale MT5 dikhao / chhupao (3 Dec 2026)
+- User: "sab app se ho, VPS ki zarurat kam, ek VPS par 5-6 account". Copy Manager v1.08 halka mode: MT5 khidki chhupi (default), khaali profile + MaxBars 5000. Page: VPS tab me haal (`vpsl.hidden`) + button -> `/copy2/opts/show`.
 ## v1.46.2 — home ke teeno bade button ka alag rang (3 Dec 2026)
 - User: 🥇 GOLD KILLER · 🎯 BUY YA SELL · 🔁 COPY TRADING — teeno ka rang alag, dark theme me thoda colourful mirror finish.
 - `index.html`: `#gkBtn` sunehra (pehle jaisa), `#dcBtn` hara-teal, `#cpBtn` jamuni; teeno par upar ka safed chamak (`::after`) + andar ki patli lakeer.
