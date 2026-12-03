@@ -724,7 +724,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.5.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai)
+var APP_VERSION = '1.5.1';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -939,6 +939,8 @@ function showAnalysis() {
   h += '<p style="margin-top:10px">Risk <b style="color:var(--' + (col === 'g' ? 'green' : 'red') + ')">' + v.level + ' ' + v.score + '/100</b> · Sujhaav: <b>' + a.win + ' min / ' + a.maxTP + ' TP</b></p>';
   var bad = (v.reasons || []).filter(function (r) { return !r.ok; });   // v1.5.0: kyon
   if (bad.length) h += '<div style="margin-top:8px">' + bad.map(function (r) { return '<div class="kv"><span class="t"><span class="ck ' + r.lvl + '">' + (r.lvl === 'no' ? '✕' : '!') + '</span>' + esc(r.text) + '</span></div>'; }).join('') + '</div>';
+  var js = jrStats();                                        // v1.5.1
+  h += '<div class="kv"><span class="t">📒 Record (3 Dec se): ' + js.n + ' / 20 START · RED par ' + js.red + '</span><b class="num ' + (js.redPl >= 0 ? 'g' : 'r') + '">' + (js.redDone ? 'RED: ' + js.redWin + '/' + js.redDone + ' plus · $' + js.redPl.toFixed(2) : '—') + '</b></div>';
   h += '<p class="muted" style="font-size:12px">Trend me TP jaldi aata hai par basket gehri ho sakti hai. Sideways me TP dheere aata hai, drawdown kam. Ye bhavishyavaani nahi hai.</p>';
   var btns = [{ t: 'Band karo' }];
   if (a.go !== 'NO') btns.push({ t: a.win + 'm / ' + a.maxTP + ' TP lagao', c: 'gbtn', f: function () { cfg.win = a.win; cfg.maxTP = a.maxTP; saveCfg(); chips('winSet', 'win'); chips('tpSet', 'maxTP'); render(); toast('Setting lag gayi: ' + a.win + 'm / ' + a.maxTP + ' TP'); } });
@@ -999,7 +1001,9 @@ function send(kind, extra, label) {
   var c = L.cmd(kind, extra, Date.now());
   addLog(label + ' bheja…', 'gold');
   ghWrite('control.json', c, 'app: ' + kind).then(function () {
-    S.pending = { id: c.id, cmd: kind, at: Date.now() }; S.control = c; toast(label + ' bhej diya — EA ka jawab aane do'); beep(880, 120); vib(60); render();
+    S.pending = { id: c.id, cmd: kind, at: Date.now() }; S.control = c; toast(label + ' bhej diya — EA ka jawab aane do'); beep(880, 120); vib(60);
+    if (kind === 'START') jrApp(c);                          // v1.5.1: START record
+    render();
   }).catch(function (e) { addLog(label + ' fail: ' + e.message, 'r'); modal('Command nahi gaya', '<p>' + esc(e.message) + '</p>'); });
 }
 $('startBtn').onclick = function () {
@@ -1053,6 +1057,73 @@ function newsList() {
   else if (S.news && S.news.list) a = S.news.list;
   return a;
 }
+// ---------- v1.5.1 (SAMUSIGNAL AI): START RECORD — RED / GREEN par START ka nateeja (TP / SAFE EXIT / $ / DD) ----------
+// User (3 Dec): "RED aane ke baad bhi START kiya aur success hua to galti kahan — 20 trade baad faisla".
+// Har START (app se ya chart se) ek entry: us waqt ka faisla (lv / sc / kyon) + EA ke cyc se nateeja.
+// Phone par localStorage `sgkc_jr` + GK repo (live branch) `journal.json` (token se; Claude roz padhta hai).
+var JR_FROM = 1796268600;                                    // 3 Dec 2026 09:00 IST — yahin se "agle 20"
+var JR = { list: [], at: 0, pushAt: 0, dirty: false, busy: false };
+try { JR.list = JSON.parse(localStorage.getItem('sgkc_jr') || '[]') || []; } catch (e) { JR.list = []; }
+function jrSave() { try { localStorage.setItem('sgkc_jr', JSON.stringify(JR.list.slice(-300))); } catch (e) {} }
+function jrBad(v) { return (v && v.reasons || []).filter(function (r) { return !r.ok; }).map(function (r) { return (r.lvl === 'no' ? '✕ ' : '! ') + r.text.slice(0, 90); }).slice(0, 5); }
+function jrApp(c) {
+  var v = S.verdict || {};
+  JR.list.push({ id: 'a' + c.id, t: Math.floor(c.id / 1000), src: 'app', lv: c.verdict || v.level || '?', sc: c.score !== undefined ? c.score : v.score, why: jrBad(v), win: c.win, tp: c.maxTP, px: S.status ? S.status.bid : null });
+  JR.dirty = true; jrSave(); jrPush(true);
+}
+// START ke samay ka faisla dobara (chart se START / purana) — EA ke bars se, wahi L.verdict
+function verdictAt(st, t) {
+  var bars = (st.bars || []).filter(function (b) { return b[0] + 60 <= t; });
+  if (!bars.length || bars[0][0] > t - 30 * 60) return null;
+  var r30 = L.range(bars, 30, t), r60 = L.range(bars, 60, t);
+  var sf = st.safe && st.safe.t && st.safe.t < t ? { t: st.safe.t, why: st.safe.why } : null;
+  return L.verdict({ online: true, r30: r30, r60: r60, spread: st.sp, news: L.newsNear(newsList(), t), slot: L.slotStats(S.hist, L.istMin(t), L.regime(r30)),
+    tr30: L.trend(bars, 30, t), tr60: L.trend(bars, 60, t), med30: L.medRange(bars, 30, t), spk: L.spike(bars, t),
+    safeX: L.safeLast({ safe: sf, cyc: (st.cyc || []).filter(function (c) { return c.d && c.d < t; }) }, t),
+    calm: r30 !== null && r30 !== undefined && st.calm ? { r30: r30, lim: st.calm.lim, ok: r30 < st.calm.lim } : null });
+}
+function jrUpdate(st) {
+  if (!st || !online() || Date.now() - JR.at < 20000) return; JR.at = Date.now();
+  var cs = (st.cyc || []).slice();
+  if (st.cycNow && st.cycNow.s) cs.push(Object.assign({ run: 1 }, st.cycNow));
+  cs.forEach(function (c) {
+    var e = JR.list.filter(function (x) { return x.s === c.s; })[0];
+    if (!e) e = JR.list.filter(function (x) { return !x.s && x.src === 'app' && Math.abs(x.t - c.s) <= 180; })[0];
+    if (!e) {
+      if (c.s < JR_FROM - 6 * 3600) return;
+      var v = verdictAt(st, c.s);
+      e = { id: 'c' + c.s, t: c.s, src: 'chart/baad', lv: v ? v.level : '?', sc: v ? v.score : null, why: jrBad(v) };
+      JR.list.push(e); JR.dirty = true;
+    }
+    if (e.s !== c.s) { e.s = c.s; e.win = c.win; e.tp = c.tp; e.px = c.px; JR.dirty = true; }
+    if (!c.run && c.e && !e.done) { e.e = c.e; e.pl = c.pl; e.ex = c.why || ''; e.lvl = c.lv; e.dd = c.dd; e.early = !!c.early; e.cl = (c.cl || '').slice(0, 160); e.done = true; JR.dirty = true; }
+  });
+  JR.list.sort(function (a, b) { return a.t - b.t; });
+  if (JR.dirty) { jrSave(); jrPush(false); }
+}
+function jrPush(now) {
+  if (!token || JR.busy || (!now && Date.now() - JR.pushAt < 60000)) return;
+  JR.busy = true; JR.pushAt = Date.now();
+  ghRead('journal.json').then(function (r) {
+    var by = {};
+    ((r && r.list) || []).concat(JR.list).forEach(function (x) {
+      var k = x.s ? 's' + x.s : x.id, o = by[k];
+      if (!o || (x.done && !o.done) || (x.src === 'app' && o.src !== 'app')) by[k] = Object.assign({}, o || {}, x, o && o.src === 'app' && x.src !== 'app' ? { lv: o.lv, sc: o.sc, why: o.why, src: 'app', id: o.id } : {});
+    });
+    JR.list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.t - b.t; }).slice(-300);
+    jrSave();
+    return ghWrite('journal.json', { v: 1, from: JR_FROM, at: nowSec(), list: JR.list }, 'app: START record');
+  }).then(function () { JR.dirty = false; }).catch(function (e) { addLog('START record GitHub par nahi gaya: ' + e.message, 'r'); })
+    .finally(function () { JR.busy = false; });
+}
+function jrStats() {
+  var a = JR.list.filter(function (x) { return x.s ? x.s >= JR_FROM : x.t >= JR_FROM; });
+  var red = a.filter(function (x) { return x.lv === 'RED'; }), done = a.filter(function (x) { return x.done; });
+  var rd = red.filter(function (x) { return x.done; });
+  var sum = function (l) { return l.reduce(function (z, x) { return z + (+x.pl || 0); }, 0); };
+  return { n: a.length, done: done.length, red: red.length, redDone: rd.length, redWin: rd.filter(function (x) { return x.pl > 0; }).length, redPl: sum(rd), pl: sum(done) };
+}
+
 function render() {
   var st = S.status, on = online(), now = nowSec();
   // clock
@@ -1080,6 +1151,7 @@ function render() {
   var spk = L.spike(bars, lastT), sx = L.safeLast(st, now);   // v1.5.0
   var v = L.verdict({ online: on, r30: r30, r60: r60, spread: st ? st.sp : null, news: nn, slot: slot, tr30: tr30, tr60: tr60, med30: med30, spk: spk, safeX: sx, calm: st ? st.calm : null });
   S.verdict = v; S.r30 = r30; S.tr30 = tr30; S.tr60 = tr60; S.med30 = med30; S.nn = nn; S.spk = spk; S.sx = sx;
+  if (st && !DEMO) jrUpdate(st);                              // v1.5.1: START record
 
   // vault ring
   var rg = L.ring(st, v, on, now), arc = $('arc'), C = 2 * Math.PI * 128;
