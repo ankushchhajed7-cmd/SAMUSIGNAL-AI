@@ -1,5 +1,17 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.45.1 — 🥇 GOLD: START RECORD (GK app v1.5.1) (3 Dec 2026)
+- User: "RED aane par bhi START kiya — TP hua ya nahi, kitna $, 20 trade baad faisla + notification".
+- `gold-killer/index.html`: har START ka record — app se START par us waqt ka faisla (RED/GREEN, score, kyon);
+  chart / EA se START hua to `verdictAt()` EA ke bars se wahi faisla dobara nikalta hai.
+  EA ke `cyc` / `cycNow` se nateeja: exit kyon (TP / SAFE EXIT), $ P/L, level, DD, early.
+- Phone: localStorage `sgkc_jr`; GitHub: GK repo `live` branch `journal.json` (token se, merge by `s`). Balance nahi.
+- Ginti `JR_FROM` = 3 Dec 09:00 IST se → 09:01 wala RED START = #1. ANALYSIS me "📒 Record: N / 20 · RED par ..." line.
+- Seema: EA sirf aakhri 3 cycle rakhta hai → record tabhi banta hai jab app khula ho (din me ek-do baar kholna kaafi).
+- Claude ka roz ka scheduled check `journal.json` padhta hai; 20 START hone par notification + kaun sa niyam badle
+  (SPIKE5 6 / SPIKE15 12 / SAFE_WAIT 30 / calm) — sirf sujhav, Final par hi badlav.
+- `gold-killer/sw.js`: activate ab sirf `sgkc-*` cache mitata hai (pehle SAI ki `sai-*` cache bhi mita deta tha).
+
 ## v1.45.0 — 🥇 GOLD: ANALYSIS asli + GOLD code ab yahin (GK app v1.5.0) (3 Dec 2026)
 - User: "ANALYSIS ki lines har baar wahi — sirf dikhane ke liye? SAFE EXIT (emergency stop) ke baad bhi turant wahi TRADE LO." + "Final — ye changes SAMUSIGNAL AI me; ab yahi primary app, aage ke GK app badlaav bhi yahin".
 - Jaanch (aaj ke EA data par app ka hi code minute-minute): 7 kadam wali list sirf animation thi (1.1 sec par ✓). Faisla asli data (EA ke 120 x 1-min candle) se tha, par SAFE EXIT / 5 min jhatka dekhta hi nahi tha — 7:58 aur 8:23 IST ke SAFE EXIT par bhi "TRADE LO" score 0-10. EA ka shaant-check (30 min $14.9 > $5) fail tha par likha "sideways".

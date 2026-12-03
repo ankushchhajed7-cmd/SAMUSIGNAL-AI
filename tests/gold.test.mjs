@@ -51,7 +51,16 @@ test('GOLD v1.5.0: abhi 5 min me $6+ ya 15 min me jhatka -> AVOID', () => {
 });
 test('GOLD v1.5.0: har ANALYSIS kadam ka asli nateeja + sync sirf data', () => {
   const h = readFileSync('gold-killer/index.html', 'utf8'), w = readFileSync('.github/workflows/gold-killer-sync.yml', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.0'/); assert.match(h, /function anStepRes\(k\)/); assert.match(h, /spk: spk, safeX: sx/);
-  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.0/);
+  assert.match(h, /APP_VERSION = '1\.5\.\d'/); assert.match(h, /function anStepRes\(k\)/); assert.match(h, /spk: spk, safeX: sx/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.\d/);
   assert.match(w, /for d in data strategy/); assert.doesNotMatch(w, /\/tmp\/gk\/ gold-killer\//);
+});
+test('GOLD v1.5.1: START record (RED/GREEN -> nateeja) + SW sirf apni cache mitaye', () => {
+  const h = readFileSync('gold-killer/index.html', 'utf8'), sw = readFileSync('gold-killer/sw.js', 'utf8');
+  assert.match(h, /APP_VERSION = '1\.5\.1'/); assert.match(sw, /sgkc-v1\.5\.1/);
+  assert.match(sw, /k\.startsWith\('sgkc-'\) && k !== VERSION/);
+  assert.match(h, /if \(kind === 'START'\) jrApp\(c\)/); assert.match(h, /jrUpdate\(st\)/); assert.match(h, /ghWrite\('journal\.json'/);
+  assert.match(h, /var JR_FROM = 1796268600;/); assert.match(h, /Record \(3 Dec se\)/);
+  const blk = h.slice(h.indexOf('var JR_FROM'), h.indexOf('function render() {'));
+  assert.doesNotMatch(blk, /bal/);                      // balance kabhi journal me nahi
 });
