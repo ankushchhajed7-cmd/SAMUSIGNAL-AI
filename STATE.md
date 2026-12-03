@@ -1,5 +1,12 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.45.2 — 🥇 GOLD: ANALYSIS ka FAISLA phir dikhe (GK app v1.5.2) (3 Dec 2026)
+- Bug (user screenshot): lamba ANALYSIS result me upar ka FAISLA box (⛔ AVOID / ✅ TRADE LO) dikhta hi nahi tha.
+  Wajah: `.mask` neeche chipka (align-items:flex-end) aur scroll nahi — screen se lamba popup upar se kat jaata tha.
+- Fix: `.mask` overflow-y:auto + align-items:flex-start, `.sheet` margin-top:auto (chhota popup ab bhi neeche),
+  `modal()` khulte hi scrollTop 0. Neeche "Band karo" ke paas bhi **FAISLA: ⛔/✅ …** box.
+- Record line: N / 20 START · RED · GREEN · pata nahi · kul $ (aur RED par START ka nateeja).
+
 ## v1.45.1 — 🥇 GOLD: START RECORD (GK app v1.5.1) (3 Dec 2026)
 - User: "RED aane par bhi START kiya — TP hua ya nahi, kitna $, 20 trade baad faisla + notification".
 - `gold-killer/index.html`: har START ka record — app se START par us waqt ka faisla (RED/GREEN, score, kyon);
