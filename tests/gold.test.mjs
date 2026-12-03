@@ -51,13 +51,13 @@ test('GOLD v1.5.0: abhi 5 min me $6+ ya 15 min me jhatka -> AVOID', () => {
 });
 test('GOLD v1.5.0: har ANALYSIS kadam ka asli nateeja + sync sirf data', () => {
   const h = readFileSync('gold-killer/index.html', 'utf8'), w = readFileSync('.github/workflows/gold-killer-sync.yml', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.\d'/); assert.match(h, /function anStepRes\(k\)/); assert.match(h, /spk: spk, safeX: sx/);
-  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.\d/);
+  assert.match(h, /APP_VERSION = '1\.\d+\.\d'/); assert.match(h, /function anStepRes\(k\)/); assert.match(h, /spk: spk, safeX: sx/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.\d+\.\d/);
   assert.match(w, /for d in data strategy/); assert.doesNotMatch(w, /\/tmp\/gk\/ gold-killer\//);
 });
 test('GOLD v1.5.1: START record (RED/GREEN -> nateeja) + SW sirf apni cache mitaye', () => {
   const h = readFileSync('gold-killer/index.html', 'utf8'), sw = readFileSync('gold-killer/sw.js', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.\d'/); assert.match(sw, /sgkc-v1\.5\.\d/);
+  assert.match(h, /APP_VERSION = '1\.\d+\.\d'/); assert.match(sw, /sgkc-v1\.\d+\.\d/);
   assert.match(sw, /k\.startsWith\('sgkc-'\) && k !== VERSION/);
   assert.match(h, /if \(kind === 'START'\) jrApp\(c\)/); assert.match(h, /jrUpdate\(st\)/); assert.match(h, /ghWrite\('journal\.json'/);
   assert.match(h, /var JR_FROM = 1796268600;/); assert.match(h, /Record \(3 Dec se\)/);
@@ -66,14 +66,12 @@ test('GOLD v1.5.1: START record (RED/GREEN -> nateeja) + SW sirf apni cache mita
 });
 test('GOLD v1.5.2: lamba ANALYSIS popup scroll ho + neeche bhi FAISLA', () => {
   const h = readFileSync('gold-killer/index.html', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.\d'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.\d/);
+  assert.match(h, /APP_VERSION = '1\.\d+\.\d'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.\d+\.\d/);
   assert.match(h, /\.mask\{[^}]*align-items:flex-start[^}]*overflow-y:auto/); assert.match(h, /\.sheet\{[^}]*margin-top:auto/);
   assert.match(h, /\$\('mask'\)\.scrollTop = 0/); assert.match(h, />FAISLA: ' \+ \(col/);
 });
-test('GOLD v1.5.3: AVOID me asli kaaran (news sirf jab sach me paas) + risk 85+ par START band', () => {
+test('GOLD v1.5.3: AVOID me asli kaaran (news sirf jab sach me paas)', () => {
   const L = gkL(), now = 1800000000, h = readFileSync('gold-killer/index.html', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.3'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.3/);
-  assert.equal(L.START_BLOCK, 85);
   const calm = gkBars(120, now, i => 3000 + Math.sin(i / 3));
   const jump = gkBars(120, now, i => i >= 116 ? 3000 + (i - 115) * 4 : 3000);
   const base = {online: true, r30: 2, r60: 3, spread: 0.2, news: {}, tr30: L.trend(calm, 30, now), tr60: L.trend(calm, 60, now), med30: 2, spk: L.spike(calm, now)};
@@ -86,7 +84,17 @@ test('GOLD v1.5.3: AVOID me asli kaaran (news sirf jab sach me paas) + risk 85+ 
   // news sach me paas
   const v3 = L.verdict(Object.assign({}, base, {news: {minsTo: 20, next: [now + 1200, 'USD NFP']}}));
   assert.match(v3.msg, /news 20 min me \(USD NFP\)/);
-  // block: send() aur START button dono
-  assert.match(h, /if \(kind === 'START' && startBlocked\(\)\)/); assert.match(h, /if \(startBlocked\(\)\) return blockModal\(\);/);
-  assert.match(h, /v && v\.score >= L\.START_BLOCK/);
+});
+test('GOLD v1.6.0: raat 12-7 IST START band (85+ block hata) + EA loss hadd alert', () => {
+  const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
+  assert.match(h, /APP_VERSION = '1\.6\.0'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.6\.0/);
+  assert.equal(L.START_BLOCK, undefined); assert.doesNotMatch(h, /startBlocked|blockModal/);
+  const day0 = 1800000000 - ((1800000000 + 19800) % 86400), ist = (hh, mm) => day0 + hh * 3600 + mm * 60;   // IST aadhi raat
+  assert.equal(L.istMin(ist(0, 0)), 0); assert.equal(L.istMin(ist(6, 59)), 419);
+  assert.ok(L.nightIST(ist(0, 0)) && L.nightIST(ist(3, 30)) && L.nightIST(ist(6, 59)));
+  assert.ok(!L.nightIST(ist(7, 0)) && !L.nightIST(ist(23, 59)) && !L.nightIST(ist(9, 0)));
+  const v = L.verdict({online: true, r30: 2, r60: 3, spread: 0.2, news: {}, night: true});
+  assert.equal(v.level, 'RED'); assert.match(v.msg, /raat 12–7 baje START band/);
+  assert.match(h, /if \(kind === 'START' && nightNow\(\)\)/); assert.match(h, /if \(nightNow\(\)\) return nightModal\(\);/);
+  assert.match(h, /st\.loss && st\.loss\.t/);
 });

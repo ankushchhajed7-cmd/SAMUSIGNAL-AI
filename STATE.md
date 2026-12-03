@@ -1,5 +1,14 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.46.0 — 🥇 GOLD: raat 12–7 START band + EA loss hadd $1000, 85+ block hataya (GK app v1.6.0) (3 Dec 2026)
+- User (3 Dec): basket ka kul loss $1000 par band; raat 12–7 IST koi trade nahi (START dabane par bhi); 85+ block hatao.
+- App: `L.nightIST()` (00:00–07:00 IST) → verdict sidha RED "raat 12–7 baje START band"; START button + `send()` dono rokte
+  ("RAAT 12 – 7 BAJE: START BAND"). EA ka `status.night.on` bhi maana jaata hai. `L.START_BLOCK` / 85+ block hataya
+  (backtest: risk 85+ par 95 START, sab plus — wo block sirf chhote profit rokta tha).
+- EA v1.14 ka `status.loss {lim, t, why}` aaye to alert "LOSS HADD — sab band".
+- EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.14.mq5` (BasketLossUSD 1000, UseNightStop 00:00–07:00).
+- Backtest (101 din, har 30 min START): abhi −$1,863 / −$9,538 → +$6,253 / −$252; sabse bura START −$3,973 → −$1,002.
+
 ## v1.45.3 — 🥇 GOLD: asli AVOID kaaran + risk 85+ par START band (GK app v1.5.3) (3 Dec 2026)
 - Bug: har sidhe-RED (jhatka / SAFE EXIT / news) par line "AVOID — news ke paas" likhti thi, news 8 ghante door ho tab bhi.
   Ab asli kaaran: "abhi 5 min me $17 ki chaal" / "SAFE EXIT 20 min pehle (10 min aur ruko)" / "news 20 min me (USD NFP)".
