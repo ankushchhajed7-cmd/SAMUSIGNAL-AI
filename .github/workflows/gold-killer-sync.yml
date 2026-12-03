@@ -1,9 +1,9 @@
 name: Gold Killer Sync
 
-# v1.44.0 — SAMUSIGNAL AI ka 🥇 GOLD page = SAMU GOLD KILLER Command app ki copy (gold-killer/).
-# Har ghante public repo ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND (main) se taaza copy.
-# Kuch badla ho tabhi commit. GK app me naya version aaye to SAMUSIGNAL AI me apne aap — haath se kuch nahi.
-# Sirf app ki files: .github, ea, tests, CLAUDE.md, STATE.md, README.md nahi aate.
+# v1.44.0 — SAMUSIGNAL AI ka 🥇 GOLD page = SAMU GOLD KILLER Command app (gold-killer/).
+# v1.45.0 (3 Dec 2026, user): SAMUSIGNAL AI hi primary app — GOLD page ka CODE (index.html, sw.js, manifest, icons)
+#   ab YAHIN badalta hai (GK app v1.5.0+). Is workflow se GK repo (main) se sirf DATA aata hai:
+#   data/ (itihaas, demo) aur strategy/ (niyam). Code kabhi overwrite nahi hota.
 on:
   schedule:
     - cron: '23 * * * *'
@@ -31,21 +31,18 @@ jobs:
             | tar -xz -C /tmp/gk --strip-components=1
           # suraksha: app ki asli file na ho to kuch mat chhedo
           test -s /tmp/gk/index.html
-          grep -q "APP_VERSION" /tmp/gk/index.html
-          rsync -a --delete \
-            --exclude .git --exclude .github --exclude ea --exclude tests \
-            --exclude CLAUDE.md --exclude STATE.md --exclude README.md \
-            /tmp/gk/ gold-killer/
-          grep -o "APP_VERSION = '[^']*'" gold-killer/index.html || true
+          # v1.45.0: sirf data/ aur strategy/ (code SAMUSIGNAL AI ka apna)
+          for d in data strategy; do
+            if [ -d "/tmp/gk/$d" ]; then mkdir -p "gold-killer/$d"; rsync -a --delete "/tmp/gk/$d/" "gold-killer/$d/"; fi
+          done
 
       - name: Badla ho to commit
         run: |
           git add -A gold-killer
           if git diff --cached --quiet; then echo "Kuch naya nahi"; exit 0; fi
-          V=$(grep -o "APP_VERSION = '[^']*'" gold-killer/index.html | cut -d"'" -f2)
           git config user.name "gold-killer-sync"
           git config user.email "actions@users.noreply.github.com"
-          git commit -m "GOLD page: GK Command app v${V} copy taaza"
+          git commit -m "GOLD page: GK data / strategy taaza"
           for i in 1 2 3 4 5; do
             git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             sleep 5

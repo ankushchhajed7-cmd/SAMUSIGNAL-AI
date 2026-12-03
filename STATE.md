@@ -1,5 +1,17 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.45.0 — 🥇 GOLD: ANALYSIS asli + GOLD code ab yahin (GK app v1.5.0) (3 Dec 2026)
+- User: "ANALYSIS ki lines har baar wahi — sirf dikhane ke liye? SAFE EXIT (emergency stop) ke baad bhi turant wahi TRADE LO." + "Final — ye changes SAMUSIGNAL AI me; ab yahi primary app, aage ke GK app badlaav bhi yahin".
+- Jaanch (aaj ke EA data par app ka hi code minute-minute): 7 kadam wali list sirf animation thi (1.1 sec par ✓). Faisla asli data (EA ke 120 x 1-min candle) se tha, par SAFE EXIT / 5 min jhatka dekhta hi nahi tha — 7:58 aur 8:23 IST ke SAFE EXIT par bhi "TRADE LO" score 0-10. EA ka shaant-check (30 min $14.9 > $5) fail tha par likha "sideways".
+- `gold-killer/index.html` (GK app **v1.5.0**, `sw.js` sgkc-v1.5.0):
+  - `L.spike(bars, now)`: abhi 5 min / 15 min ki chaal (khidki ke pehle bhaav se sabse door) + 15 min ke andar sabse bada 5-min jhatka. `L.safeLast(st, now)`: EA ka aakhri SAFE EXIT (`status.safe.t` / `cyc[].d`). Seema `L.SPIKE5 = 6`, `L.SPIKE15 = 12`, `L.SAFE_WAIT = 30` (EA aaj "5 min me $6" par SAFE EXIT kar raha tha).
+  - `L.verdict`: SAFE EXIT chalu ya 30 min ke andar -> RED (hard, "X min aur ruko"); abhi 5 min $6+ -> RED (hard); 15 min ke andar 5-min jhatka $6+ ya 15 min $12+ -> +50 (RED); EA shaant-check fail -> chetavni +10; SIDEWAYS par range $10+ -> "SIDEWAYS par TEZ" +10 aur sujhaav 30 min / 1 TP. Har reason par `k` (kadam).
+  - ANALYSIS modal: pehle taaza status aane ka intezaar (max 8 sec), phir 8 kadam (naya "Tezi + SAFE EXIT jaanch") har ek par ASLI nateeja (✓ / ! / ✕ + number). Nateeja screen par tezi, aakhri SAFE EXIT aur saari "kyon" lines.
+  - START rokta nahi — RED par pehle jaisa "Phir bhi START?".
+  - Aaj ke data par dobara chalaya: 7:53–8:44 IST har minute AVOID (jhatka / SAFE EXIT ke saath wajah).
+- `.github/workflows/gold-killer-sync.yml`: ab GK repo se **sirf `data/` aur `strategy/`** aate hain — GOLD ka code (index.html, sw.js, manifest, icons) SAMUSIGNAL AI ka apna, sync kabhi overwrite nahi karta. GK repo ke app me naye badlaav ab apne aap nahi aayenge — **aage GOLD app ke badlaav yahin karo**.
+- `tests/gold.test.mjs` +3 (SAFE EXIT -> AVOID, 5 min / 15 min jhatka -> AVOID, kadam + sync sirf data). npm test 85/85.
+
 ## v1.44.1 — 🥇 GOLD page par BACK button (3 Dec 2026)
 - User: "gold killer me jaane ke baad wapas aane ke liye upar back ka button nahi hai".
 - `index.html`: `#gkWrap` me iframe ke upar patti `#gkTop` — sone jaisa `#gkBack` (← BACK) + "SAMUSIGNAL AI". iframe ab flex:1 (patti ke neeche bacha hissa).
