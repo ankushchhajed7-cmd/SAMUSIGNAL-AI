@@ -522,6 +522,7 @@ var SGK = (function () {
   };
   // v1.5.0 (SAMUSIGNAL AI): EA ke SAFE EXIT jaise hi seema — 5 min $6, 15 min $12; SAFE EXIT ke baad 30 min ruko
   L.SPIKE5 = 6; L.SPIKE15 = 12; L.SAFE_WAIT = 30;
+  L.START_BLOCK = 85;   // v1.5.3 (user, 3 Dec): risk 85–100 par app START bhejta hi nahi (galti se dabane par bhi)
   // khidki ke pehle bhaav se sabse door gaya (ek disha ki chaal)
   L.moveIn = function (x) {
     if (!x.length) return 0;
@@ -555,7 +556,8 @@ var SGK = (function () {
   // o: {online, r30, r60, spread, news:{minsTo,recent,next}, slot, maxSpread, tr30, tr60, med30, spk, safeX, calm}
   // v1.2.0: sirf 2 rang — GREEN = trade lo, RED = avoid. RED: EA offline, news 30 min ke andar, ya risk score 50+.
   L.verdict = function (o) {
-    var R = [], hard = false, score = 0;
+    var R = [], hard = false, score = 0, hw = null;   // v1.5.3: hw = asli sidha-RED kaaran {p: priority, t: text}
+    function hwhy(p, t) { if (!hw || p < hw.p) hw = { p: p, t: t }; }
     function add(ok, lvl, text, pts, k) { R.push({ ok: ok, lvl: ok ? 'ok' : lvl, text: text, k: k || '' }); if (!ok) score += pts || 0; }
     if (!o.online) { add(false, 'no', 'EA offline — START VPS tak nahi pahunchega', 0, 'data'); return { level: 'RED', score: 100, reasons: R, msg: 'EA offline hai' }; }
     var t = o.tr30;
@@ -573,8 +575,8 @@ var SGK = (function () {
     }
     if (o.r30 >= 25) add(false, 'no', '30 min me $' + o.r30.toFixed(1) + ' — bahut tez', 25, 'med');
     var nw = o.news || {}, has = nw.minsTo !== null && nw.minsTo !== undefined;
-    if (nw.recent) { add(false, 'no', 'Abhi news aayi: ' + nw.recent[1], 0, 'news'); hard = true; }
-    else if (has && nw.minsTo <= 30) { add(false, 'no', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 0, 'news'); hard = true; }
+    if (nw.recent) { add(false, 'no', 'Abhi news aayi: ' + nw.recent[1], 0, 'news'); hard = true; hwhy(1, 'abhi news aayi (' + nw.recent[1] + ')'); }
+    else if (has && nw.minsTo <= 30) { add(false, 'no', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 0, 'news'); hard = true; hwhy(1, 'news ' + nw.minsTo + ' min me (' + nw.next[1] + ')'); }
     else if (has && nw.minsTo <= 60) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1] + ' — 30 min window rakho', 25, 'news');
     else if (has && nw.minsTo <= 120) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 8, 'news');
     else add(true, 'ok', 'Agle 2 ghante koi badi news nahi', 0, 'news');
@@ -591,12 +593,12 @@ var SGK = (function () {
     }
     // v1.5.0 (SAMUSIGNAL AI): EA ka SAFE EXIT + 5 / 15 min ki tezi + EA ka shaant-check — pehle ye dekha hi nahi jaata tha
     var sx = o.safeX;
-    if (sx && sx.on) { add(false, 'no', 'EA ka SAFE EXIT abhi chalu: ' + sx.why, 0, 'safe'); hard = true; }
-    else if (sx && sx.ago < L.SAFE_WAIT) { add(false, 'no', 'SAFE EXIT ' + sx.ago + ' min pehle (' + sx.why + ') — ' + (L.SAFE_WAIT - sx.ago) + ' min aur ruko', 0, 'safe'); hard = true; }
+    if (sx && sx.on) { add(false, 'no', 'EA ka SAFE EXIT abhi chalu: ' + sx.why, 0, 'safe'); hard = true; hwhy(2, 'SAFE EXIT abhi chalu'); }
+    else if (sx && sx.ago < L.SAFE_WAIT) { add(false, 'no', 'SAFE EXIT ' + sx.ago + ' min pehle (' + sx.why + ') — ' + (L.SAFE_WAIT - sx.ago) + ' min aur ruko', 0, 'safe'); hard = true; hwhy(4, 'SAFE EXIT ' + sx.ago + ' min pehle (' + (L.SAFE_WAIT - sx.ago) + ' min aur ruko)'); }
     else if (sx) add(true, 'ok', 'Aakhri SAFE EXIT ' + (sx.ago >= 120 ? Math.round(sx.ago / 60) + ' ghante' : sx.ago + ' min') + ' pehle', 0, 'safe');
     var sp = o.spk;
     if (sp) {
-      if (sp.mv5 >= L.SPIKE5) { add(false, 'no', 'Abhi 5 min me $' + sp.mv5.toFixed(1) + ' ki chaal — EA $' + L.SPIKE5 + ' par SAFE EXIT karta hai', 0, 'spk'); hard = true; }
+      if (sp.mv5 >= L.SPIKE5) { add(false, 'no', 'Abhi 5 min me $' + sp.mv5.toFixed(1) + ' ki chaal — EA $' + L.SPIKE5 + ' par SAFE EXIT karta hai', 0, 'spk'); hard = true; hwhy(3, 'abhi 5 min me $' + sp.mv5.toFixed(1) + ' ki chaal'); }
       else if (sp.m5 >= L.SPIKE5) add(false, 'no', sp.ago + ' min pehle 5 min me $' + sp.m5.toFixed(1) + ' ka jhatka — market abhi bechain', 50, 'spk');
       else if (sp.mv15 >= L.SPIKE15) add(false, 'no', '15 min me $' + sp.mv15.toFixed(1) + ' ki chaal — EA $' + L.SPIKE15 + ' par SAFE EXIT karta hai', 50, 'spk');
       else add(true, 'ok', 'Tezi theek: 5 min $' + sp.mv5.toFixed(1) + ' · 15 min $' + sp.mv15.toFixed(1), 0, 'spk');
@@ -604,7 +606,7 @@ var SGK = (function () {
     if (o.calm && o.calm.ok === false) add(false, 'wa', 'EA ka shaant-check fail: 30 min $' + (+o.calm.r30).toFixed(1) + ' (seema $' + (+o.calm.lim).toFixed(0) + ') — EA nayi basket rok sakta hai', 10, 'tr30');
     score = Math.max(0, Math.min(100, score));
     var level = hard || score >= 50 ? 'RED' : 'GREEN';
-    var msg = level === 'GREEN' ? 'TRADE LO — START kar sakte ho' : hard ? 'AVOID — news ke paas' : 'AVOID — market bahut tez / trend';
+    var msg = level === 'GREEN' ? 'TRADE LO — START kar sakte ho' : hard && hw ? 'AVOID — ' + hw.t : 'AVOID — market bahut tez / trend';   // v1.5.3: pehle har sidhe-RED par 'news ke paas' likhta tha
     return { level: level, score: score, reasons: R, msg: msg };
   };
   // v1.3.0: ring — START nahi: market ka live mood (GREEN / RED). START: naye sire se window ka countdown, GREEN;
@@ -724,7 +726,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.5.2';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA
+var APP_VERSION = '1.5.3';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran + risk 85+ par START band
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -997,7 +999,14 @@ function renderLog() {
   if (!S.log.length) { ul.innerHTML = '<li class="muted">Abhi koi command nahi</li>'; return; }
   ul.innerHTML = S.log.slice(0, 10).map(function (l) { var d = new Date(l.t); return '<li><time>' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</time><span class="' + l.c + '">' + esc(l.x) + '</span></li>'; }).join('');
 }
+function startBlocked() { var v = S.verdict; return !!(v && v.score >= L.START_BLOCK); }   // v1.5.3
+function blockModal() {
+  var v = S.verdict || {};
+  modal('RISK ' + v.score + '/100 — START BAND', '<p class="r"><b>' + esc(v.msg || '') + '</b></p><p>Risk ' + L.START_BLOCK + '/100 ya usse upar hai, isliye app START nahi bhejega — galti se button dabe tab bhi trade nahi lagega.</p><p class="muted">Risk ' + L.START_BLOCK + ' se neeche aane par START phir chalu ho jayega. (Sirf app ka button; MT5 chart ka START ye nahi rokta.)</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
+  beep(330, 200); vib(120);
+}
 function send(kind, extra, label) {
+  if (kind === 'START' && startBlocked()) { addLog('START roka: risk ' + S.verdict.score + '/100 (' + L.START_BLOCK + '+ par band)', 'r'); return blockModal(); }
   if (!token) { if (localStorage.getItem('sgkc_tok')) askPin(); else modal('Token chahiye', '<p>Button chalane ke liye Settings me GitHub token save karo.</p>'); return; }
   if (S.pending && Date.now() - S.pending.at < 90000) { modal('Pichhla command abhi chal raha hai', '<p>EA ne <b>' + esc(S.pending.cmd) + '</b> ka jawab abhi nahi diya. 15–60 second ruko.</p>', [{ t: 'Ruko' }, { t: 'Phir bhi bhejo', c: 'gbtn', f: function () { S.pending = null; send(kind, extra, label); } }]); return; }
   var c = L.cmd(kind, extra, Date.now());
@@ -1014,6 +1023,7 @@ $('startBtn').onclick = function () {
   var lk = L.newsLock(S.nn), eaNews = st && st.news && st.news.block;
   if (lk.on || eaNews) return modal('NEWS TIME — trade nahi', '<p class="r"><b>' + esc(lk.on ? lk.text : (st.news.text || 'News')) + '</b></p><p>Badi news se 30 min pehle aur 30 min baad tak START nahi hota (EA bhi mana karega). News ke baad START karo.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   var v = S.verdict || { level: 'RED', msg: 'Data nahi' };
+  if (startBlocked()) return blockModal();                 // v1.5.3: risk 85–100 par START nahi
   var go = function () { send('START', { win: cfg.win, maxTP: cfg.maxTP, verdict: v.level, score: v.score }, 'START ' + cfg.win + 'm · ' + cfg.maxTP + ' TP'); };
   var body = '<p>Window <b>' + cfg.win + ' min</b> · Max <b>' + cfg.maxTP + ' TP</b></p><p>Jaanch: <b class="' + (v.level === 'GREEN' ? 'g' : v.level === 'YELLOW' ? 'a' : 'r') + '">' + v.level + '</b> — ' + esc(v.msg) + '</p>';
   if (v.level === 'RED') body += '<p class="r blink"><b>Risk zyada hai. Phir bhi START?</b></p>';

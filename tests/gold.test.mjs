@@ -66,7 +66,27 @@ test('GOLD v1.5.1: START record (RED/GREEN -> nateeja) + SW sirf apni cache mita
 });
 test('GOLD v1.5.2: lamba ANALYSIS popup scroll ho + neeche bhi FAISLA', () => {
   const h = readFileSync('gold-killer/index.html', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.2'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.2/);
+  assert.match(h, /APP_VERSION = '1\.5\.\d'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.\d/);
   assert.match(h, /\.mask\{[^}]*align-items:flex-start[^}]*overflow-y:auto/); assert.match(h, /\.sheet\{[^}]*margin-top:auto/);
   assert.match(h, /\$\('mask'\)\.scrollTop = 0/); assert.match(h, />FAISLA: ' \+ \(col/);
+});
+test('GOLD v1.5.3: AVOID me asli kaaran (news sirf jab sach me paas) + risk 85+ par START band', () => {
+  const L = gkL(), now = 1800000000, h = readFileSync('gold-killer/index.html', 'utf8');
+  assert.match(h, /APP_VERSION = '1\.5\.3'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.3/);
+  assert.equal(L.START_BLOCK, 85);
+  const calm = gkBars(120, now, i => 3000 + Math.sin(i / 3));
+  const jump = gkBars(120, now, i => i >= 116 ? 3000 + (i - 115) * 4 : 3000);
+  const base = {online: true, r30: 2, r60: 3, spread: 0.2, news: {}, tr30: L.trend(calm, 30, now), tr60: L.trend(calm, 60, now), med30: 2, spk: L.spike(calm, now)};
+  // jhatka: news 8 ghante door -> 'news' nahi likhna
+  const v1 = L.verdict(Object.assign({}, base, {spk: L.spike(jump, now), news: {minsTo: 480, next: [now + 28800, 'USD ISM']}}));
+  assert.equal(v1.level, 'RED'); assert.doesNotMatch(v1.msg, /news/); assert.match(v1.msg, /abhi 5 min me \$\d/);
+  // SAFE EXIT 10 min pehle
+  const v2 = L.verdict(Object.assign({}, base, {safeX: L.safeLast({safe: {t: now - 600, why: 'x'}, cyc: []}, now)}));
+  assert.match(v2.msg, /SAFE EXIT 10 min pehle \(20 min aur ruko\)/);
+  // news sach me paas
+  const v3 = L.verdict(Object.assign({}, base, {news: {minsTo: 20, next: [now + 1200, 'USD NFP']}}));
+  assert.match(v3.msg, /news 20 min me \(USD NFP\)/);
+  // block: send() aur START button dono
+  assert.match(h, /if \(kind === 'START' && startBlocked\(\)\)/); assert.match(h, /if \(startBlocked\(\)\) return blockModal\(\);/);
+  assert.match(h, /v && v\.score >= L\.START_BLOCK/);
 });

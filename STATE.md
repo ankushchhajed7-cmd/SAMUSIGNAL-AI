@@ -1,5 +1,14 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.45.3 — 🥇 GOLD: asli AVOID kaaran + risk 85+ par START band (GK app v1.5.3) (3 Dec 2026)
+- Bug: har sidhe-RED (jhatka / SAFE EXIT / news) par line "AVOID — news ke paas" likhti thi, news 8 ghante door ho tab bhi.
+  Ab asli kaaran: "abhi 5 min me $17 ki chaal" / "SAFE EXIT 20 min pehle (10 min aur ruko)" / "news 20 min me (USD NFP)".
+  Kai ho to priority: news paas > SAFE EXIT chalu > abhi ka jhatka > haal ka SAFE EXIT.
+- User (3 Dec): risk 85–100 par galti se START dabe to bhi trade nahi. `L.START_BLOCK = 85`; START button aur `send()`
+  dono roke ("RISK x/100 — START BAND" popup). Risk 50–84 RED par "Phir bhi START" pehle jaisa.
+  Seema: sirf app ka button; MT5 chart ka START nahi rukta. Sidha-RED (news / SAFE EXIT / jhatka) ke points 0 hain,
+  to score 85 se kam ho sakta hai — tab "Phir bhi START" milta hai.
+
 ## v1.45.2 — 🥇 GOLD: ANALYSIS ka FAISLA phir dikhe (GK app v1.5.2) (3 Dec 2026)
 - Bug (user screenshot): lamba ANALYSIS result me upar ka FAISLA box (⛔ AVOID / ✅ TRADE LO) dikhta hi nahi tha.
   Wajah: `.mask` neeche chipka (align-items:flex-end) aur scroll nahi — screen se lamba popup upar se kat jaata tha.
