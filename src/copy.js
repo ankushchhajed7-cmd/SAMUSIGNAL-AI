@@ -1,9 +1,9 @@
-/* 🔁 COPY TRADING v1.1.3 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.2.0 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
 import {LS, keys, fbUrl} from './data.js';
-import {COPY_VERSION, DEF_CFG, fingerprint, encryptPw, validate, buildAcc, groups, slavesOf, vpsHealth, accState, lotText} from './copyrules.js';
+import {COPY_VERSION, DEF_CFG, fingerprint, encryptPw, validate, buildAcc, replacePlan, groups, slavesOf, vpsHealth, accState, lotText} from './copyrules.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -148,8 +148,8 @@ function formView(){
   const chk = (name, val, t) => `<label class="ck"><input type="checkbox" data-f="${name}" ${val ? 'checked' : ''}> ${t}</label>`;
   let h = `<div class="card set"><h3>${f.edit ? 'अकाउंट बदलें · ' + esc(f.login) : 'नया अकाउंट'}</h3>
     <div class="sg">भूमिका${seg('role', f.role, [['M', '👑 MASTER (जिसका कॉपी होगा)'], ['S', 'SLAVE (जिसमें कॉपी होगा)']])}</div>
-    <div class="sg">Login (अकाउंट नंबर)${inp('login', f.login, '12345678', 'text', 'inputmode="numeric" ' + (f.edit ? 'disabled' : ''))}</div>
-    <div class="sg">Password<small>${f.role === 'M' ? 'Master के लिए Investor (read-only) password भी चलेगा।' : 'Slave के लिए Main (trading) password ज़रूरी।'}${f.edit ? ' खाली छोड़ें = पुराना ही रहेगा।' : ''}</small>${inp('password', f.password, f.edit ? '(पुराना ही)' : 'password', 'password', 'autocomplete="new-password"')}</div>
+    <div class="sg">Login (अकाउंट नंबर)${f.edit ? '<small>नया नंबर डालेंगे तो ' + esc(f.origLogin) + ' की जगह नया अकाउंट लगेगा (पुराना अपने आप हटेगा' + (f.role === 'M' ? ', इसके Slave नए Master को कॉपी करेंगे' : '') + ')।</small>' : ''}${inp('login', f.login, '12345678', 'text', 'inputmode="numeric"')}</div>
+    <div class="sg">Password<small>${f.role === 'M' ? 'Master के लिए Investor (read-only) password भी चलेगा।' : 'Slave के लिए Main (trading) password ज़रूरी।'}${f.edit ? ' वही अकाउंट: खाली छोड़ें = पुराना रहेगा। नया अकाउंट नंबर: नया password ज़रूरी।' : ''}</small>${inp('password', f.password, f.edit ? '(पुराना ही)' : 'password', 'password', 'autocomplete="new-password"')}</div>
     <div class="sg">Server<small>MT5 में login के समय वाला नाम, जैसे Exness-MT5Real8</small>${inp('server', f.server, 'Broker-Server')}</div>
     <div class="sg">नाम (अपनी पहचान के लिए)${inp('name', f.name, 'जैसे: Gold master')}</div>`;
   if(f.role === 'S'){
@@ -217,13 +217,25 @@ async function save(){
   if(S.pin !== S.fp){ toast('पहले VPS की चाबी पक्की करें (ऊपर पीला डिब्बा)'); return }
   S.busy = true; render();
   try{
-    const old = S.acc[f.login];
+    const login = String(f.login).trim(), orig = editing && f.origLogin ? String(f.origLogin) : '';
+    const moved = !!orig && orig !== login;
+    if(moved){
+      const st = S.st[orig], openN = st ? (+st.n || 0) + (+st.np || 0) : 0, sl = S.acc[orig] && S.acc[orig].role === 'M' ? slavesOf(S.acc, orig).length : 0;
+      if(!confirm(`${orig} की जगह ${login} लगेगा।\nVPS पर ${orig} का MT5 बंद होकर हटेगा` + (sl ? `, इसके ${sl} Slave अब ${login} को कॉपी करेंगे` : '') + '।' +
+        (openN ? `\n⚠️ ${orig} में अभी ${openN} ट्रेड / pending खुले दिख रहे हैं` + (S.acc[orig] && S.acc[orig].role === 'S' ? ' — ये broker पर खुले रहेंगे पर sync नहीं होंगे।' : '।') : '') + '\nआगे बढ़ें?')){ S.busy = false; render(); return }
+    }
+    const old = moved ? null : S.acc[login];
     const enc = f.password ? await encryptPw(S.vps.pub, f.password) : '';
     if(!enc && !(old && old.enc)) throw new Error('Password डालें');
     const a = buildAcc(f, enc, old);
-    await fb('PUT', 'copy2/acc/' + a.login, a);
+    if(moved){
+      const u = replacePlan(S.acc, orig, a);
+      await fb('PATCH', 'copy2', u);                    // ek saath: naya + purana hatao + slave naye master par
+      delete S.acc[orig]; delete S.st[orig];
+      for(const [k, v] of Object.entries(u)) if(/\/master$/.test(k) && S.acc[k.split('/')[1]]) S.acc[k.split('/')[1]].master = v;
+    }else await fb('PUT', 'copy2/acc/' + a.login, a);
     S.acc[a.login] = a; S.form = null; S.tab = 'list'; LS.set('copy_tab', 'list');
-    toast(editing ? 'सेव हुआ' : 'जुड़ गया — VPS 1–2 min में MT5 शुरू करेगा');
+    toast(moved ? `${orig} की जगह ${a.login} लग गया — VPS 1–3 min में नया MT5 शुरू करेगा` : editing ? 'सेव हुआ' : 'जुड़ गया — VPS 1–2 min में MT5 शुरू करेगा');
   }catch(e){ toast(e.message) }
   S.busy = false; render();
 }
@@ -245,7 +257,7 @@ async function act(a, login){
   if(!acc) return;
   try{
     if(a === 'edit'){
-      S.form = {edit: true, role: acc.role, login: acc.login, password: '', server: acc.server, name: acc.name || '', chartSym: acc.chartSym || '',
+      S.form = {edit: true, origLogin: acc.login, role: acc.role, login: acc.login, password: '', server: acc.server, name: acc.name || '', chartSym: acc.chartSym || '',
         master: acc.master || '', on: acc.on !== false, cfg: Object.assign({}, DEF_CFG, acc.cfg || {})};
       S.tab = 'add'; render(); return;
     }

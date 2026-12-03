@@ -4,7 +4,7 @@
               /copy2/st/<login>   <- VPS (master ke trades / slave ke copied trades)
               /copy2/vpsl/<chaabi> <- har VPS ki report (chaabi, RAM, terminals, log)
               /copy2/pin          <- app: kaun sa VPS chalega (sirf wahi MT5 chalata hai) */
-export const COPY_VERSION = '1.1.3';
+export const COPY_VERSION = '1.2.0';
 
 export const DEF_CFG = {lotMode: 'SAME', mult: 1, fixLot: 0.01, maxLot: 1, reverse: false, sltp: true, copyOld: false, copyPend: true,
   maxDev: 0, maxPos: 50, ddUsd: 0, ddClose: false, symMap: '', suffix: '', symMode: 'ALL', symList: ''};
@@ -29,22 +29,25 @@ const n = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d };
 export function validate(f, acc, editing){
   const e = [];
   const login = String(f.login || '').trim();
+  const orig = editing && f.origLogin ? String(f.origLogin) : '';
+  const moved = !!orig && orig !== login;                 // v1.2: Edit me naya account number = purane ki jagah naya
   if(!/^\d{1,15}$/.test(login)) e.push('Login sirf number होना चाहिए');
   if(!String(f.server || '').trim()) e.push('Server डालें (जैसे Exness-MT5Real8)');
-  if(!editing && !f.password) e.push('Password डालें');
+  if((!editing || moved) && !f.password) e.push(moved ? 'नए अकाउंट का Password डालें' : 'Password डालें');
   if(f.password && /[\r\n]/.test(f.password)) e.push('Password में नई लाइन नहीं');
-  if(!editing && acc[login]) e.push('यह अकाउंट पहले से है — उसी को Edit करें');
+  if((!editing || moved) && acc[login]) e.push('यह अकाउंट पहले से है — उसी को Edit करें');
   if(f.role !== 'M' && f.role !== 'S') e.push('MASTER या SLAVE चुनें');
   if(f.role === 'S'){
     const m = acc[String(f.master || '')];
     if(!m || m.role !== 'M') e.push('Slave के लिए Master चुनें');
-    if(String(f.master) === login) e.push('Master और Slave एक ही अकाउंट नहीं हो सकते');
+    if(String(f.master) === login || (moved && String(f.master) === orig)) e.push('Master और Slave एक ही अकाउंट नहीं हो सकते');
     const c = f.cfg || {};
     if(c.lotMode === 'MULT' && !(n(c.mult, 0) > 0)) e.push('Multiplier 0 से ज़्यादा');
     if(c.lotMode === 'FIXED' && !(n(c.fixLot, 0) > 0)) e.push('Fixed lot 0 से ज़्यादा');
     if(c.symMode !== 'ALL' && !String(c.symList || '').trim()) e.push('Symbol filter की list डालें');
   }
-  if(editing && acc[login] && acc[login].role === 'M' && f.role === 'S' && slavesOf(acc, login).length)
+  const me = orig || login;
+  if(editing && acc[me] && acc[me].role === 'M' && f.role === 'S' && slavesOf(acc, me).length)
     e.push('इस Master के नीचे Slave लगे हैं — पहले उन्हें दूसरे Master पर लगाएँ');
   return e;
 }
@@ -64,6 +67,15 @@ export function buildAcc(f, enc, old){
     if(old && old.cmdId){ o.cmd = old.cmd || ''; o.cmdId = old.cmdId }
   }
   return o;
+}
+
+/* v1.2: Edit me login badla -> ek saath (Firebase multi-path PATCH /copy2): naya account, purana hatao,
+   purane master ke saare slave naye master par */
+export function replacePlan(acc, orig, a){
+  const u = {['acc/' + a.login]: a, ['acc/' + orig]: null, ['st/' + orig]: null};
+  const o = acc[orig];
+  if(o && o.role === 'M' && a.role === 'M') for(const s of slavesOf(acc, orig)) u['acc/' + s.login + '/master'] = a.login;
+  return u;
 }
 
 export const slavesOf = (acc, m) => Object.values(acc || {}).filter(a => a && a.role === 'S' && String(a.master) === String(m));

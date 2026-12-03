@@ -1,5 +1,9 @@
 # STATE — SAMUSIGNAL AI
 
+
+## v1.46.1 (copy page v1.2.0) — Edit me account number badlo (3 Dec 2026)
+- User: "Edit dabaya, naye account ki detail daali, save kiya to ho jaana chahiye — hatane ki zarurat na pade". Ab Edit me Login badal sakte: naya password zaroori; save par ek Firebase multi-path PATCH `/copy2`: naya `acc/<new>`, `acc/<old>` + `st/<old>` null, aur master ho to uske saare slave `master` -> naya. Confirm me khule trade / slave ki ginti. Copy Manager purana terminal band + naya chalu khud karta hai.
+- `replacePlan()` + validate (origLogin) — tests copy.test.mjs.
 ## v1.46.0 — 🥇 GOLD: raat 12–7 START band + EA loss hadd $1000, 85+ block hataya (GK app v1.6.0) (3 Dec 2026)
 - User (3 Dec): basket ka kul loss $1000 par band; raat 12–7 IST koi trade nahi (START dabane par bhi); 85+ block hatao.
 - App: `L.nightIST()` (00:00–07:00 IST) → verdict sidha RED "raat 12–7 baje START band"; START button + `send()` dono rokte
