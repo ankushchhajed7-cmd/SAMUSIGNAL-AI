@@ -98,3 +98,9 @@ test('GOLD v1.6.0: raat 12-7 IST START band (85+ block hata) + EA loss hadd aler
   assert.match(h, /if \(kind === 'START' && nightNow\(\)\)/); assert.match(h, /if \(nightNow\(\)\) return nightModal\(\);/);
   assert.match(h, /st\.loss && st\.loss\.t/);
 });
+test('v1.46.2: teeno bade button ka alag-alag rang (gold / hara-teal / jamuni)', () => {
+  const h = readFileSync('index.html', 'utf8');
+  const g = h.match(/#gkBtn\{background:([^;]+);/)[1], d = h.match(/#dcBtn\{background:([^;]+);/)[1], c = h.match(/#cpBtn\{background:([^;]+);/)[1];
+  assert.equal(new Set([g, d, c]).size, 3);
+  assert.match(h, /#gkBtn::after,#dcBtn::after,#cpBtn::after/);
+});

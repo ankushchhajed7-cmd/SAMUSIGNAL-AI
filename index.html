@@ -41,7 +41,12 @@ header.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe
 /* v1.44.0: 🥇 SAMU GOLD KILLER — GK Command app isi app me (gold-killer/), neeche patti me GOLD */
 nav.bar.gk6{grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,4fr) minmax(0,2fr) minmax(0,2fr) minmax(0,2fr);padding-left:4px;padding-right:4px}
 nav.bar.gk6 a{font-size:9.5px;white-space:nowrap}
-#gkBtn{background:linear-gradient(120deg,#ffd86b 0%,#ffb800 40%,#fff1b8 58%,#ffb800 100%);box-shadow:0 0 16px rgba(255,184,0,0.5)}
+/* v1.46.2: teeno bade button (GOLD KILLER · BUY YA SELL · COPY) — alag-alag rang, dark theme me mirror finish */
+#gkBtn,#dcBtn,#cpBtn{position:relative;overflow:hidden;color:#0d0d10}
+#gkBtn::after,#dcBtn::after,#cpBtn::after{content:"";position:absolute;left:0;right:0;top:0;height:46%;border-radius:14px 14px 60% 60%/14px 14px 12px 12px;background:linear-gradient(180deg,rgba(255,255,255,0.55),rgba(255,255,255,0.05));pointer-events:none}
+#gkBtn{background:linear-gradient(120deg,#ffd86b 0%,#ffb800 40%,#fff1b8 58%,#ffb800 100%);box-shadow:0 0 16px rgba(255,184,0,0.5),inset 0 0 0 1px rgba(255,241,184,0.7)}
+#dcBtn{background:linear-gradient(120deg,#9ff3dc 0%,#19c9a0 40%,#d9fff3 58%,#2ed8a8 100%);box-shadow:0 0 16px rgba(46,216,168,0.5),inset 0 0 0 1px rgba(217,255,243,0.7)}
+#cpBtn{background:linear-gradient(120deg,#e0c8ff 0%,#9b6cf0 40%,#f1e6ff 58%,#c09bff 100%);box-shadow:0 0 16px rgba(155,108,240,0.5),inset 0 0 0 1px rgba(241,230,255,0.7)}
 #gkWrap{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(480px,100%);bottom:var(--gkNav,72px);z-index:15;background:#030303;display:flex;flex-direction:column}
 #gkWrap iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#030303}
 /* v1.44.1: GOLD page par upar BACK patti */
