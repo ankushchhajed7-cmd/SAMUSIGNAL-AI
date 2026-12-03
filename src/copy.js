@@ -1,4 +1,4 @@
-/* 🔁 COPY TRADING v1.2.0 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.3.0 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
@@ -23,7 +23,8 @@ async function fb(method, p, body){
 }
 async function load(){
   try{
-    const [acc, st, vpsl, rpin] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/st'), fb('GET', 'copy2/vpsl'), fb('GET', 'copy2/pin')]);
+    const [acc, st, vpsl, rpin, opts] = await Promise.all([fb('GET', 'copy2/acc'), fb('GET', 'copy2/st'), fb('GET', 'copy2/vpsl'), fb('GET', 'copy2/pin'), fb('GET', 'copy2/opts')]);
+    S.opts = opts || {};
     S.acc = acc || {}; S.st = st || {}; S.vpsl = vpsl || {}; S.rpin = rpin || ''; S.at = Date.now(); S.err = '';
     /* chuna hua VPS (Firebase /copy2/pin); chaabi ki pehchaan khud dobara nikaal ke milao */
     const v = S.rpin && S.vpsl[S.rpin];
@@ -192,6 +193,8 @@ function vpsView(){
       <div class="row"><span>EA</span><span>${v.ea ? '✅ तैयार' : '⚠️ ' + esc(v.eaMsg || 'तैयार नहीं')}</span></div>
       <div class="row"><span>चाबी</span><span class="mono">${esc(S.fp)} ${S.pin === S.fp ? '✅' : ''}</span></div>
       <div class="row"><span>Host</span><b>${esc(v.host || '—')}</b></div>
+      <div class="row" style="align-items:center"><span>Copy वाले MT5<br><span class="l2">${v.hidden === true ? 'VPS स्क्रीन पर छुपे (पीछे चल रहे)' : v.hidden === false ? 'VPS स्क्रीन पर दिख रहे' : 'v1.08 के बाद'}</span></span>
+        ${S.vps ? `<button class="btn ghost sm" data-act="winshow" data-l="${S.opts && S.opts.show ? '0' : '1'}">${S.opts && S.opts.show ? '🙈 छुपाओ' : '👁 दिखाओ'}</button>` : ''}</div>
       <div class="row"><span>Terminals</span><b>${v.terms ? Object.keys(v.terms).length : 0}</b></div>`;
     if(v.terms) x += Object.entries(v.terms).map(([l, t]) => `<div class="row"><span class="mono">${esc(l)} · ${t.role === 'M' ? 'MASTER' : 'SLAVE'}</span><span class="l2">${t.run ? '🟢 चालू' : '🔴 बंद'} ${esc(t.msg || '')}</span></div>`).join('');
     if(v.log && v.log.length) x += `<div class="note mono" style="font-size:10.5px;margin-top:8px">${v.log.slice().reverse().map(esc).join('<br>')}</div>`;
@@ -253,6 +256,7 @@ async function act(a, login){
   if(a === 'addslave'){ S.form = newForm('S', login); S.tab = 'add'; render(); return }
   if(a === 'cancel'){ S.form = null; S.tab = 'list'; render(); return }
   if(a === 'save') return save();
+  if(a === 'winshow'){ const show = login === '1'; try{ await fb('PUT', 'copy2/opts/show', show); S.opts = Object.assign({}, S.opts, {show}); toast(show ? 'VPS पर Copy वाले MT5 1 min में दिखेंगे' : 'VPS पर Copy वाले MT5 1 min में छुप जाएँगे (पीछे चलते रहेंगे)') }catch(e){ toast(e.message) } render(); return }
   if(a === 'copycmd'){ try{ await navigator.clipboard.writeText(INSTALL); toast('कॉपी हो गई') }catch(e){ toast('कॉपी नहीं हुई — लंबा दबाकर कॉपी करें') } return }
   if(!acc) return;
   try{
