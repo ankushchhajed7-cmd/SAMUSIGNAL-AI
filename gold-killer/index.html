@@ -520,42 +520,88 @@ var SGK = (function () {
     a.sort(function (p, q) { return p - q; });
     return a[Math.floor(a.length / 2)];
   };
-  // o: {online, r30, r60, spread, news:{minsTo,recent,next}, slot, maxSpread, tr30, tr60, med30}
+  // v1.5.0 (SAMUSIGNAL AI): EA ke SAFE EXIT jaise hi seema — 5 min $6, 15 min $12; SAFE EXIT ke baad 30 min ruko
+  L.SPIKE5 = 6; L.SPIKE15 = 12; L.SAFE_WAIT = 30;
+  // khidki ke pehle bhaav se sabse door gaya (ek disha ki chaal)
+  L.moveIn = function (x) {
+    if (!x.length) return 0;
+    var o = x[0][1], hi = -1e9, lo = 1e9;
+    x.forEach(function (b) { if (b[2] > hi) hi = b[2]; if (b[3] < lo) lo = b[3]; });
+    return Math.max(hi - o, o - lo);
+  };
+  // pichhle 15 min: abhi ke 5 min ki chaal, 15 min ki chaal, aur 15 min ke andar sabse bada 5-min jhatka (kitne min pehle)
+  L.spike = function (bars, now) {
+    var x = [];
+    (bars || []).forEach(function (b) { if (b[0] >= now - 15 * 60 && b[0] < now) x.push(b); });
+    if (x.length < 3) return null;
+    var last5 = x.filter(function (b) { return b[0] >= now - 5 * 60; });
+    var m5 = 0, ago = 0;
+    for (var j = 0; j < x.length; j++) {
+      var w = x.filter(function (b) { return b[0] > x[j][0] - 5 * 60 && b[0] <= x[j][0]; });
+      var mv = L.moveIn(w);
+      if (mv > m5) { m5 = mv; ago = Math.max(0, Math.round((now - (x[j][0] + 60)) / 60)); }
+    }
+    return { mv5: +L.moveIn(last5).toFixed(2), mv15: +L.moveIn(x).toFixed(2), m5: +m5.toFixed(2), ago: ago };
+  };
+  // EA ka aakhri SAFE EXIT (status.safe.t ya cyc[].d)
+  L.safeLast = function (st, now) {
+    if (!st) return null;
+    var t = 0, why = '';
+    if (st.safe && st.safe.t) { t = st.safe.t; why = st.safe.why || ''; }
+    (st.cyc || []).forEach(function (c) { if (/^SAFE EXIT/.test(c.why || '') && c.d && c.d > t) { t = c.d; why = c.why.replace(/^SAFE EXIT:\s*/, ''); } });
+    if (!t) return null;
+    return { on: !!(st.safe && st.safe.on), t: t, why: why, ago: Math.max(0, Math.round((now - t) / 60)) };
+  };
+  // o: {online, r30, r60, spread, news:{minsTo,recent,next}, slot, maxSpread, tr30, tr60, med30, spk, safeX, calm}
   // v1.2.0: sirf 2 rang — GREEN = trade lo, RED = avoid. RED: EA offline, news 30 min ke andar, ya risk score 50+.
   L.verdict = function (o) {
     var R = [], hard = false, score = 0;
-    function add(ok, lvl, text, pts) { R.push({ ok: ok, lvl: ok ? 'ok' : lvl, text: text }); if (!ok) score += pts || 0; }
-    if (!o.online) { add(false, 'no', 'EA offline — START VPS tak nahi pahunchega'); return { level: 'RED', score: 100, reasons: R, msg: 'EA offline hai' }; }
+    function add(ok, lvl, text, pts, k) { R.push({ ok: ok, lvl: ok ? 'ok' : lvl, text: text, k: k || '' }); if (!ok) score += pts || 0; }
+    if (!o.online) { add(false, 'no', 'EA offline — START VPS tak nahi pahunchega', 0, 'data'); return { level: 'RED', score: 100, reasons: R, msg: 'EA offline hai' }; }
     var t = o.tr30;
-    if (!t) add(false, 'wa', 'Pichhle 30 min ka data nahi', 15);
-    else if (t.kind === 'BIG') add(false, 'no', 'Pichhle 30 min: BADA TREND ' + (t.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t.net).toFixed(1) + ' (seedhapan ' + Math.round(t.er * 100) + '%) — ek side gehri ho sakti hai, 30 min / 1 TP hi rakho', 40);
-    else if (t.kind === 'MILD') add(false, 'wa', 'Pichhle 30 min: halka trend ' + (t.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t.net).toFixed(1) + ' (seedhapan ' + Math.round(t.er * 100) + '%) — TP jaldi aata hai', 10);
-    else add(true, 'ok', 'Pichhle 30 min: SIDEWAYS — range $' + t.range.toFixed(1) + ', ' + t.swings + ' palte (grid ke liye achha)');
+    if (!t) add(false, 'wa', 'Pichhle 30 min ka data nahi', 15, 'tr30');
+    else if (t.kind === 'BIG') add(false, 'no', 'Pichhle 30 min: BADA TREND ' + (t.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t.net).toFixed(1) + ' (seedhapan ' + Math.round(t.er * 100) + '%) — ek side gehri ho sakti hai, 30 min / 1 TP hi rakho', 40, 'tr30');
+    else if (t.kind === 'MILD') add(false, 'wa', 'Pichhle 30 min: halka trend ' + (t.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t.net).toFixed(1) + ' (seedhapan ' + Math.round(t.er * 100) + '%) — TP jaldi aata hai', 10, 'tr30');
+    else if (t.range >= 10) add(false, 'wa', 'Pichhle 30 min: SIDEWAYS par TEZ — range $' + t.range.toFixed(1) + ', ' + t.swings + ' palte (basket gehri ho sakti hai)', 10, 'tr30');   // v1.5.0
+    else add(true, 'ok', 'Pichhle 30 min: SIDEWAYS — range $' + t.range.toFixed(1) + ', ' + t.swings + ' palte (grid ke liye achha)', 0, 'tr30');
     var t6 = o.tr60;
-    if (t6 && t6.kind === 'BIG' && (!t || t.kind !== 'BIG')) add(false, 'wa', 'Pichhla 1 ghanta: bada trend ' + (t6.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t6.net).toFixed(1), 15);
-    else if (t6) add(true, 'ok', 'Pichhla 1 ghanta: ' + (t6.kind === 'SIDE' ? 'sideways' : t6.kind === 'MILD' ? 'halka trend' : 'bada trend') + ' (' + (t6.net >= 0 ? '+' : '−') + '$' + Math.abs(t6.net).toFixed(1) + ')');
+    if (t6 && t6.kind === 'BIG' && (!t || t.kind !== 'BIG')) add(false, 'wa', 'Pichhla 1 ghanta: bada trend ' + (t6.dir === 'UP' ? '↑' : '↓') + ' $' + Math.abs(t6.net).toFixed(1), 15, 'tr60');
+    else if (t6) add(true, 'ok', 'Pichhla 1 ghanta: ' + (t6.kind === 'SIDE' ? 'sideways' : t6.kind === 'MILD' ? 'halka trend' : 'bada trend') + ' (' + (t6.net >= 0 ? '+' : '−') + '$' + Math.abs(t6.net).toFixed(1) + ')', 0, 'tr60');
     if (o.r30 !== null && o.r30 !== undefined && o.med30) {
-      if (o.r30 >= o.med30 * 1.8 && o.r30 >= 8) add(false, 'wa', 'Gold achanak tez: 30 min $' + o.r30.toFixed(1) + ' (aaj aam $' + o.med30.toFixed(1) + ') — basket gehri ho sakti hai', 25);
-      else add(true, 'ok', 'Chaal aam jaisi: 30 min $' + o.r30.toFixed(1) + ' (aaj aam $' + o.med30.toFixed(1) + ')');
+      if (o.r30 >= o.med30 * 1.8 && o.r30 >= 8) add(false, 'wa', 'Gold achanak tez: 30 min $' + o.r30.toFixed(1) + ' (aaj aam $' + o.med30.toFixed(1) + ') — basket gehri ho sakti hai', 25, 'med');
+      else add(true, 'ok', 'Chaal aam jaisi: 30 min $' + o.r30.toFixed(1) + ' (aaj aam $' + o.med30.toFixed(1) + ')', 0, 'med');
     }
-    if (o.r30 >= 25) add(false, 'no', '30 min me $' + o.r30.toFixed(1) + ' — bahut tez', 25);
+    if (o.r30 >= 25) add(false, 'no', '30 min me $' + o.r30.toFixed(1) + ' — bahut tez', 25, 'med');
     var nw = o.news || {}, has = nw.minsTo !== null && nw.minsTo !== undefined;
-    if (nw.recent) { add(false, 'no', 'Abhi news aayi: ' + nw.recent[1]); hard = true; }
-    else if (has && nw.minsTo <= 30) { add(false, 'no', 'News ' + nw.minsTo + ' min me: ' + nw.next[1]); hard = true; }
-    else if (has && nw.minsTo <= 60) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1] + ' — 30 min window rakho', 25);
-    else if (has && nw.minsTo <= 120) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 8);
-    else add(true, 'ok', 'Agle 2 ghante koi badi news nahi');
+    if (nw.recent) { add(false, 'no', 'Abhi news aayi: ' + nw.recent[1], 0, 'news'); hard = true; }
+    else if (has && nw.minsTo <= 30) { add(false, 'no', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 0, 'news'); hard = true; }
+    else if (has && nw.minsTo <= 60) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1] + ' — 30 min window rakho', 25, 'news');
+    else if (has && nw.minsTo <= 120) add(false, 'wa', 'News ' + nw.minsTo + ' min me: ' + nw.next[1], 8, 'news');
+    else add(true, 'ok', 'Agle 2 ghante koi badi news nahi', 0, 'news');
     var ms = o.maxSpread || 0.5;
     if (o.spread !== null && o.spread !== undefined) {
-      if (o.spread > ms) add(false, 'wa', 'Spread $' + o.spread.toFixed(2) + ' zyada', 8);
-      else add(true, 'ok', 'Spread $' + o.spread.toFixed(2));
+      if (o.spread > ms) add(false, 'wa', 'Spread $' + o.spread.toFixed(2) + ' zyada', 8, 'sp');
+      else add(true, 'ok', 'Spread $' + o.spread.toFixed(2), 0, 'sp');
     }
     var s = o.slot;
     if (s) {
-      if (s.win < 85) add(false, 'wa', 'Itihaas: isi samay sirf ' + s.win + '% START plus me', 20);
-      else if (s.win < 92) add(false, 'wa', 'Itihaas: isi samay ' + s.win + '% START plus me', 8);
-      else add(true, 'ok', 'Itihaas: isi samay ' + s.win + '% START plus me');
+      if (s.win < 85) add(false, 'wa', 'Itihaas: isi samay sirf ' + s.win + '% START plus me', 20, 'slot');
+      else if (s.win < 92) add(false, 'wa', 'Itihaas: isi samay ' + s.win + '% START plus me', 8, 'slot');
+      else add(true, 'ok', 'Itihaas: isi samay ' + s.win + '% START plus me', 0, 'slot');
     }
+    // v1.5.0 (SAMUSIGNAL AI): EA ka SAFE EXIT + 5 / 15 min ki tezi + EA ka shaant-check — pehle ye dekha hi nahi jaata tha
+    var sx = o.safeX;
+    if (sx && sx.on) { add(false, 'no', 'EA ka SAFE EXIT abhi chalu: ' + sx.why, 0, 'safe'); hard = true; }
+    else if (sx && sx.ago < L.SAFE_WAIT) { add(false, 'no', 'SAFE EXIT ' + sx.ago + ' min pehle (' + sx.why + ') — ' + (L.SAFE_WAIT - sx.ago) + ' min aur ruko', 0, 'safe'); hard = true; }
+    else if (sx) add(true, 'ok', 'Aakhri SAFE EXIT ' + (sx.ago >= 120 ? Math.round(sx.ago / 60) + ' ghante' : sx.ago + ' min') + ' pehle', 0, 'safe');
+    var sp = o.spk;
+    if (sp) {
+      if (sp.mv5 >= L.SPIKE5) { add(false, 'no', 'Abhi 5 min me $' + sp.mv5.toFixed(1) + ' ki chaal — EA $' + L.SPIKE5 + ' par SAFE EXIT karta hai', 0, 'spk'); hard = true; }
+      else if (sp.m5 >= L.SPIKE5) add(false, 'no', sp.ago + ' min pehle 5 min me $' + sp.m5.toFixed(1) + ' ka jhatka — market abhi bechain', 50, 'spk');
+      else if (sp.mv15 >= L.SPIKE15) add(false, 'no', '15 min me $' + sp.mv15.toFixed(1) + ' ki chaal — EA $' + L.SPIKE15 + ' par SAFE EXIT karta hai', 50, 'spk');
+      else add(true, 'ok', 'Tezi theek: 5 min $' + sp.mv5.toFixed(1) + ' · 15 min $' + sp.mv15.toFixed(1), 0, 'spk');
+    }
+    if (o.calm && o.calm.ok === false) add(false, 'wa', 'EA ka shaant-check fail: 30 min $' + (+o.calm.r30).toFixed(1) + ' (seema $' + (+o.calm.lim).toFixed(0) + ') — EA nayi basket rok sakta hai', 10, 'tr30');
     score = Math.max(0, Math.min(100, score));
     var level = hard || score >= 50 ? 'RED' : 'GREEN';
     var msg = level === 'GREEN' ? 'TRADE LO — START kar sakte ho' : hard ? 'AVOID — news ke paas' : 'AVOID — market bahut tez / trend';
@@ -615,6 +661,7 @@ var SGK = (function () {
   // Simulator (3.5 din gold M1): 30m/1TP har halat me sabse kam drawdown; sideways me TP dheere aata hai -> 60m/1TP.
   L.advice = function (v, t) {
     if (v.level !== 'GREEN') return { go: 'NO', title: 'AVOID — TRADE MAT LO', win: 30, maxTP: 1 };
+    if (t && t.kind === 'SIDE' && t.range >= 10) return { go: 'YES', title: 'TRADE LO — sideways par tez, sirf 30 min / 1 TP', win: 30, maxTP: 1 };   // v1.5.0
     if (t && t.kind === 'SIDE') return { go: 'YES', title: 'TRADE LO — market sideways', win: 60, maxTP: 1 };
     return { go: 'YES', title: 'TRADE LO — ' + (t && t.kind === 'BIG' ? 'trend, sirf 30 min / 1 TP' : 'halka trend, TP jaldi'), win: 30, maxTP: 1 };
   };
@@ -677,7 +724,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.4.4';
+var APP_VERSION = '1.5.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai)
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -819,31 +866,60 @@ applyBlink();
 // ---------- chips ----------
 // v1.2.0: ANALYSIS button — market sideways hai ya trend, trade lena hai ya nahi
 // v1.3.0: dabate hi 5–10 sec jaanch (taaza data + har point), phir signal. Ring tab tak chalti rehti hai.
-var AN_STEPS = ['EA se taaza data la raha hoon', 'Pichhle 30 min: sideways ya trend', 'Aaj ki aam chaal se milan', 'Pichhla 1 ghanta', 'News jaanch', 'Spread + itihaas', 'Faisla'];
+// v1.5.0 (SAMUSIGNAL AI): har kadam ka ASLI nateeja dikhe (pehle sirf likhi hui lines par ✓ lagta tha)
+var AN_STEPS = [
+  { t: 'EA se taaza data', k: ['data'] },
+  { t: 'Pichhle 30 min: sideways ya trend', k: ['tr30'] },
+  { t: 'Aaj ki aam chaal se milan', k: ['med'] },
+  { t: 'Pichhla 1 ghanta', k: ['tr60'] },
+  { t: 'Tezi + SAFE EXIT jaanch', k: ['spk', 'safe'] },
+  { t: 'News jaanch', k: ['news'] },
+  { t: 'Spread + itihaas', k: ['sp', 'slot'] },
+  { t: 'Faisla', k: [] }
+];
+function anStepRes(k) {
+  var st = S.status, v = S.verdict;
+  if (k === 0) {
+    if (!online() || !st) return { lvl: 'no', txt: 'EA ka live data nahi' };
+    return { lvl: 'ok', txt: (nowSec() - st.t) + ' sec purana · ' + ((st.bars || []).length) + ' candle (1 min)' };
+  }
+  var keys = AN_STEPS[k].k, rs = (v && v.reasons || []).filter(function (r) { return keys.indexOf(r.k) >= 0; });
+  if (!rs.length) return { lvl: 'wa', txt: 'data nahi' };
+  var worst = rs.some(function (r) { return r.lvl === 'no'; }) ? 'no' : rs.some(function (r) { return r.lvl === 'wa'; }) ? 'wa' : 'ok';
+  return { lvl: worst, txt: rs.map(function (r) { return r.text; }).join(' · ') };
+}
 function runAnalysis() {
   if (S.anRun) return; S.anRun = true;
-  var i = 0, T0 = Date.now();
+  var i = 0, T0 = Date.now(), res = [];
   var draw = function () {
     $('mB').innerHTML = '<div class="anbar"><i style="width:' + Math.round(100 * i / AN_STEPS.length) + '%"></i></div>' + AN_STEPS.map(function (x, k) {
-      return '<div class="anstep' + (k < i ? ' done' : '') + '"><i>' + (k < i ? '✓' : k === i ? '⏳' : '·') + '</i>' + x + (k === i ? '…' : '') + '</div>'; }).join('');
+      var r = res[k], done = k < i && r;
+      return '<div class="anstep' + (done ? ' done' : '') + '" style="align-items:flex-start"><i>' + (done ? '<span class="ck ' + r.lvl + '" style="width:18px;height:18px;font-size:11px;margin:0">' + (r.lvl === 'ok' ? '✓' : r.lvl === 'no' ? '✕' : '!') + '</span>' : k === i ? '⏳' : '·') + '</i><span>' + x.t + (k === i ? '…' : '')
+        + (done && r.txt ? '<br><small style="color:var(--' + (r.lvl === 'ok' ? 'green' : r.lvl === 'no' ? 'red' : 'amber') + ')">' + esc(r.txt) + '</small>' : '') + '</span></div>'; }).join('');
   };
   modal('ANALYSIS chal raha hai', '', [{ t: 'Ruko', f: function () { S.anRun = false; } }]);
   draw();
   lastTick = 0; tick(true);                                // taaza status.json
   var step = function () {
     if (!S.anRun) return;
+    if (i < AN_STEPS.length - 1) res[i] = anStepRes(i);
     i++; draw();
-    if (i < AN_STEPS.length) return setTimeout(step, 1100);
-    var wait = Math.max(0, 7000 - (Date.now() - T0));      // kam se kam ~7 sec, data aa jaaye
-    setTimeout(function () { if (!S.anRun) return; S.anRun = false; render(); showAnalysis(); }, busy ? wait + 1500 : wait);
+    if (i < AN_STEPS.length) return setTimeout(step, 650);
+    setTimeout(function () { if (!S.anRun) return; S.anRun = false; showAnalysis(); }, 500);
   };
-  setTimeout(step, 1100);
+  // pehle taaza data aane do (max 8 sec), phir har kadam asli data se
+  var waitData = function () {
+    if (!S.anRun) return;
+    if (busy && Date.now() - T0 < 8000) return setTimeout(waitData, 300);
+    render(); step();
+  };
+  setTimeout(waitData, 500);
 }
 function showAnalysis() {
   var v = S.verdict, t = S.tr30, t6 = S.tr60;
   if (!online() || !v) { modal('ANALYSIS', '<p>EA ka live data nahi aa raha. Pehle EA LIVE hona chahiye.</p>'); return; }
   var a = L.advice(v, t), col = a.go === 'YES' ? 'g' : 'r';
-  var kindTxt = !t ? '—' : t.kind === 'SIDE' ? 'SIDEWAYS ↔' : t.kind === 'MILD' ? 'HALKA TREND ' + (t.dir === 'UP' ? '↑' : '↓') : 'BADA TREND ' + (t.dir === 'UP' ? '↑' : '↓');
+  var kindTxt = !t ? '—' : t.kind === 'SIDE' ? (t.range >= 10 ? 'SIDEWAYS par TEZ ↔' : 'SIDEWAYS ↔') : t.kind === 'MILD' ? 'HALKA TREND ' + (t.dir === 'UP' ? '↑' : '↓') : 'BADA TREND ' + (t.dir === 'UP' ? '↑' : '↓');
   var h = '<div style="text-align:center;font:800 22px/1.25 var(--sans);letter-spacing:.05em;padding:14px 10px;border-radius:12px;border:2px solid var(--' + (col === 'g' ? 'green' : 'red') + ');background:var(--' + (col === 'g' ? 'green' : 'red') + '-bg);color:var(--' + (col === 'g' ? 'green' : 'red') + ')">' + (col === 'g' ? '✅ ' : '⛔ ') + esc(a.title) + '</div>';
   h += '<p style="text-align:center;margin:4px 0 12px">Market (30 min): <b>' + kindTxt + '</b></p>';
   if (t) {
@@ -854,9 +930,15 @@ function showAnalysis() {
     if (S.med30) h += '<div class="kv"><span class="t">Aaj 30 min ki aam chaal</span><b class="num">$' + S.med30.toFixed(1) + '</b></div>';
     if (t6) h += '<div class="kv"><span class="t">Pichhla 1 ghanta</span><b class="num">' + (t6.net >= 0 ? '+' : '−') + '$' + Math.abs(t6.net).toFixed(1) + ' · ' + (t6.kind === 'SIDE' ? 'sideways' : 'trend') + '</b></div>';
   }
+  var sp = S.spk, sx = S.sx;                                  // v1.5.0
+  if (sp) h += '<div class="kv"><span class="t">Tezi: abhi 5 min · 15 min</span><b class="num ' + (sp.mv5 >= L.SPIKE5 || sp.mv15 >= L.SPIKE15 ? 'r' : '') + '">$' + sp.mv5.toFixed(1) + ' · $' + sp.mv15.toFixed(1) + '</b></div>';
+  if (sp && sp.m5 >= L.SPIKE5 && sp.mv5 < L.SPIKE5) h += '<div class="kv"><span class="t">15 min me bada jhatka</span><b class="num r">$' + sp.m5.toFixed(1) + ' (' + sp.ago + ' min pehle)</b></div>';
+  h += '<div class="kv"><span class="t">Aakhri SAFE EXIT</span><b class="' + (sx && (sx.on || sx.ago < L.SAFE_WAIT) ? 'r' : '') + '">' + (!sx ? 'nahi' : sx.on ? 'ABHI CHALU' : sx.ago >= 120 ? Math.round(sx.ago / 60) + ' ghante pehle' : sx.ago + ' min pehle') + '</b></div>';
   var nw = S.nn || {};
   h += '<div class="kv"><span class="t">Agli news</span><b>' + (nw.recent ? 'abhi aayi' : nw.minsTo !== null && nw.minsTo !== undefined ? nw.minsTo + ' min' : '2 ghante+ nahi') + '</b></div>';
   h += '<p style="margin-top:10px">Risk <b style="color:var(--' + (col === 'g' ? 'green' : 'red') + ')">' + v.level + ' ' + v.score + '/100</b> · Sujhaav: <b>' + a.win + ' min / ' + a.maxTP + ' TP</b></p>';
+  var bad = (v.reasons || []).filter(function (r) { return !r.ok; });   // v1.5.0: kyon
+  if (bad.length) h += '<div style="margin-top:8px">' + bad.map(function (r) { return '<div class="kv"><span class="t"><span class="ck ' + r.lvl + '">' + (r.lvl === 'no' ? '✕' : '!') + '</span>' + esc(r.text) + '</span></div>'; }).join('') + '</div>';
   h += '<p class="muted" style="font-size:12px">Trend me TP jaldi aata hai par basket gehri ho sakti hai. Sideways me TP dheere aata hai, drawdown kam. Ye bhavishyavaani nahi hai.</p>';
   var btns = [{ t: 'Band karo' }];
   if (a.go !== 'NO') btns.push({ t: a.win + 'm / ' + a.maxTP + ' TP lagao', c: 'gbtn', f: function () { cfg.win = a.win; cfg.maxTP = a.maxTP; saveCfg(); chips('winSet', 'win'); chips('tpSet', 'maxTP'); render(); toast('Setting lag gayi: ' + a.win + 'm / ' + a.maxTP + ' TP'); } });
@@ -995,8 +1077,9 @@ function render() {
   var slot = L.slotStats(S.hist, ist, reg);
   var nn = L.newsNear(newsList(), now);
   var tr30 = L.trend(bars, 30, lastT), tr60 = L.trend(bars, 60, lastT), med30 = L.medRange(bars, 30, lastT);
-  var v = L.verdict({ online: on, r30: r30, r60: r60, spread: st ? st.sp : null, news: nn, slot: slot, tr30: tr30, tr60: tr60, med30: med30 });
-  S.verdict = v; S.r30 = r30; S.tr30 = tr30; S.tr60 = tr60; S.med30 = med30; S.nn = nn;
+  var spk = L.spike(bars, lastT), sx = L.safeLast(st, now);   // v1.5.0
+  var v = L.verdict({ online: on, r30: r30, r60: r60, spread: st ? st.sp : null, news: nn, slot: slot, tr30: tr30, tr60: tr60, med30: med30, spk: spk, safeX: sx, calm: st ? st.calm : null });
+  S.verdict = v; S.r30 = r30; S.tr30 = tr30; S.tr60 = tr60; S.med30 = med30; S.nn = nn; S.spk = spk; S.sx = sx;
 
   // vault ring
   var rg = L.ring(st, v, on, now), arc = $('arc'), C = 2 * Math.PI * 128;
