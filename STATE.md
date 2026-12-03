@@ -2,6 +2,9 @@
 
 
 
+
+## v1.46.4 (copy page v1.3.1) — VPS tab: RAM kaun le raha (3 Dec 2026)
+- Copy Manager v1.09 `vpsl.mt5ram` [{copy, name, login, server, mb}] — har terminal64 ki WorkingSet + apne MT5 ka login (AppData origin.txt -> config\common.ini). Page par "RAM कौन ले रहा है" table (400 MB+ laal, 250+ peela).
 ## v1.46.3 (copy page v1.3.0) — VPS tab: Copy wale MT5 dikhao / chhupao (3 Dec 2026)
 - User: "sab app se ho, VPS ki zarurat kam, ek VPS par 5-6 account". Copy Manager v1.08 halka mode: MT5 khidki chhupi (default), khaali profile + MaxBars 5000. Page: VPS tab me haal (`vpsl.hidden`) + button -> `/copy2/opts/show`.
 ## v1.46.2 — home ke teeno bade button ka alag rang (3 Dec 2026)

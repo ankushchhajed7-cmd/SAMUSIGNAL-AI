@@ -1,4 +1,4 @@
-/* 🔁 COPY TRADING v1.3.0 — page. Niyam copyrules.js me.
+/* 🔁 COPY TRADING v1.3.1 — page. Niyam copyrules.js me.
    VPS pe "Copy Manager" (Samusignal/copy-manager) har account ke liye ALAG MT5 khud banata hai —
    VPS ke aapke apne MT5 (10 / 11 wale) ko nahi chhoota. Yahan se koi bhi MASTER + uske neeche kai SLAVE.
    Password TAALE me (VPS ki RSA chaabi) — Firebase me padhne layak kabhi nahi. localStorage: sai_copy_* */
@@ -198,6 +198,15 @@ function vpsView(){
       <div class="row"><span>Terminals</span><b>${v.terms ? Object.keys(v.terms).length : 0}</b></div>`;
     if(v.terms) x += Object.entries(v.terms).map(([l, t]) => `<div class="row"><span class="mono">${esc(l)} · ${t.role === 'M' ? 'MASTER' : 'SLAVE'}</span><span class="l2">${t.run ? '🟢 चालू' : '🔴 बंद'} ${esc(t.msg || '')}</span></div>`).join('');
     if(v.log && v.log.length) x += `<div class="note mono" style="font-size:10.5px;margin-top:8px">${v.log.slice().reverse().map(esc).join('<br>')}</div>`;
+    /* v1.3.1: VPS par kaun sa MT5 kitni RAM le raha (sabse bhari upar) */
+    if(v.mt5ram && v.mt5ram.length){
+      const tot = v.mt5ram.reduce((n, r) => n + (+r.mb || 0), 0);
+      x += `</div><div class="card"><h3>RAM कौन ले रहा है</h3>
+        <div class="note">VPS पर चल रहे सारे MT5 (सबसे भारी ऊपर)। कुल MT5: <b>${(tot / 1024).toFixed(2)} GB</b>${v.ram ? ' · खाली: <b>' + (v.ram.free / 1024).toFixed(1) + ' GB</b>' : ''}${v.mgrMb ? ' · Copy Manager: ' + v.mgrMb + ' MB' : ''}</div>
+        <table style="margin-top:6px"><tr><th>MT5</th><th>Account</th><th>RAM</th></tr>${v.mt5ram.map(r =>
+          `<tr><td>${r.copy ? '🔁 ' : ''}${esc(r.name)}</td><td class="mono">${esc(r.login || '—')}${r.server ? '<br><span class="l2">' + esc(r.server) + '</span>' : ''}</td><td class="mono" style="color:${r.mb >= 400 ? '#ff8a95' : r.mb >= 250 ? 'var(--gold)' : 'inherit'}">${r.mb} MB</td></tr>`).join('')}</table>
+        <div class="note" style="margin-top:6px">🔁 = Copy वाले (ऐप से हटाएँ तो अपने आप बंद)। बाकी आपके अपने MT5 हैं — जिन पर कोई EA नहीं चल रहा, उन्हें VPS पर खुद बंद करने से RAM खाली होगी। Gold Killer / PERSONAL FX / scanner वाले बंद न करें।</div>`;
+    }
   }
   x += `</div><div class="card"><h3>नए VPS पर लगाना (एक बार)</h3><ol class="note" style="padding-left:18px;margin:0">
     <li>VPS पर MetaTrader 5 install करें, एक बार खोलकर बंद करें। (आपके अपने अकाउंट वाले MT5 चलते रहें — उन्हें कुछ नहीं होगा।)</li>
