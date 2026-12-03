@@ -190,9 +190,9 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
 .pg{display:none}.pg.on{display:block}
 
 /* modal */
-.mask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;padding:16px}
+.mask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mask.on{display:flex}
-.sheet{width:100%;max-width:520px;background:linear-gradient(180deg,#1d180f,#120f0a);border:1px solid var(--line2);border-radius:18px;padding:20px;margin-bottom:var(--safe-b)}
+.sheet{width:100%;max-width:520px;margin-top:auto;background:linear-gradient(180deg,#1d180f,#120f0a);border:1px solid var(--line2);border-radius:18px;padding:20px;margin-bottom:var(--safe-b)}
 .sheet h3{font:700 22px/1.2 var(--serif);color:var(--gold-hi)}
 .sheet p{font-size:15px;margin:10px 0;color:var(--cream)}
 .sheet .row{justify-content:flex-end}
@@ -724,7 +724,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.5.1';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record
+var APP_VERSION = '1.5.2';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -746,7 +746,7 @@ function modal(title, html, buttons) {
     var el = document.createElement('button'); el.className = b.c || 'obtn'; el.textContent = b.t;
     el.onclick = function () { if (!b.keep) $('mask').classList.remove('on'); if (b.f) b.f(); }; r.appendChild(el);
   });
-  $('mask').classList.add('on');
+  $('mask').classList.add('on'); $('mask').scrollTop = 0;     // v1.5.2: lamba popup — FAISLA upar se dikhe
 }
 $('mask').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('on'); });
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -939,8 +939,10 @@ function showAnalysis() {
   h += '<p style="margin-top:10px">Risk <b style="color:var(--' + (col === 'g' ? 'green' : 'red') + ')">' + v.level + ' ' + v.score + '/100</b> · Sujhaav: <b>' + a.win + ' min / ' + a.maxTP + ' TP</b></p>';
   var bad = (v.reasons || []).filter(function (r) { return !r.ok; });   // v1.5.0: kyon
   if (bad.length) h += '<div style="margin-top:8px">' + bad.map(function (r) { return '<div class="kv"><span class="t"><span class="ck ' + r.lvl + '">' + (r.lvl === 'no' ? '✕' : '!') + '</span>' + esc(r.text) + '</span></div>'; }).join('') + '</div>';
-  var js = jrStats();                                        // v1.5.1
-  h += '<div class="kv"><span class="t">📒 Record (3 Dec se): ' + js.n + ' / 20 START · RED par ' + js.red + '</span><b class="num ' + (js.redPl >= 0 ? 'g' : 'r') + '">' + (js.redDone ? 'RED: ' + js.redWin + '/' + js.redDone + ' plus · $' + js.redPl.toFixed(2) : '—') + '</b></div>';
+  var js = jrStats();                                        // v1.5.1 / v1.5.2
+  h += '<div style="margin-top:10px;font-size:14px;line-height:1.5">📒 <b>Record (3 Dec se): ' + js.n + ' / 20 START</b><br>RED ' + js.red + ' · GREEN ' + js.green + (js.unk ? ' · pata nahi ' + js.unk : '') + ' · kul <b class="num ' + (js.pl >= 0 ? 'g' : 'r') + '">' + (js.pl >= 0 ? '+' : '−') + '$' + Math.abs(js.pl).toFixed(2) + '</b>'
+    + (js.redDone ? '<br>RED par START: ' + js.redWin + '/' + js.redDone + ' plus · <b class="num ' + (js.redPl >= 0 ? 'g' : 'r') + '">$' + js.redPl.toFixed(2) + '</b>' : '') + '</div>';
+  h += '<div style="margin:12px 0 4px;text-align:center;font:800 17px/1.3 var(--sans);padding:10px;border-radius:12px;border:2px solid var(--' + (col === 'g' ? 'green' : 'red') + ');color:var(--' + (col === 'g' ? 'green' : 'red') + ')">FAISLA: ' + (col === 'g' ? '✅ ' : '⛔ ') + esc(a.title) + '</div>';
   h += '<p class="muted" style="font-size:12px">Trend me TP jaldi aata hai par basket gehri ho sakti hai. Sideways me TP dheere aata hai, drawdown kam. Ye bhavishyavaani nahi hai.</p>';
   var btns = [{ t: 'Band karo' }];
   if (a.go !== 'NO') btns.push({ t: a.win + 'm / ' + a.maxTP + ' TP lagao', c: 'gbtn', f: function () { cfg.win = a.win; cfg.maxTP = a.maxTP; saveCfg(); chips('winSet', 'win'); chips('tpSet', 'maxTP'); render(); toast('Setting lag gayi: ' + a.win + 'm / ' + a.maxTP + ' TP'); } });
@@ -1121,7 +1123,7 @@ function jrStats() {
   var red = a.filter(function (x) { return x.lv === 'RED'; }), done = a.filter(function (x) { return x.done; });
   var rd = red.filter(function (x) { return x.done; });
   var sum = function (l) { return l.reduce(function (z, x) { return z + (+x.pl || 0); }, 0); };
-  return { n: a.length, done: done.length, red: red.length, redDone: rd.length, redWin: rd.filter(function (x) { return x.pl > 0; }).length, redPl: sum(rd), pl: sum(done) };
+  return { n: a.length, done: done.length, red: red.length, green: a.filter(function (x) { return x.lv === 'GREEN'; }).length, unk: a.filter(function (x) { return x.lv !== 'RED' && x.lv !== 'GREEN'; }).length, redDone: rd.length, redWin: rd.filter(function (x) { return x.pl > 0; }).length, redPl: sum(rd), pl: sum(done) };
 }
 
 function render() {

@@ -57,10 +57,16 @@ test('GOLD v1.5.0: har ANALYSIS kadam ka asli nateeja + sync sirf data', () => {
 });
 test('GOLD v1.5.1: START record (RED/GREEN -> nateeja) + SW sirf apni cache mitaye', () => {
   const h = readFileSync('gold-killer/index.html', 'utf8'), sw = readFileSync('gold-killer/sw.js', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.5\.1'/); assert.match(sw, /sgkc-v1\.5\.1/);
+  assert.match(h, /APP_VERSION = '1\.5\.\d'/); assert.match(sw, /sgkc-v1\.5\.\d/);
   assert.match(sw, /k\.startsWith\('sgkc-'\) && k !== VERSION/);
   assert.match(h, /if \(kind === 'START'\) jrApp\(c\)/); assert.match(h, /jrUpdate\(st\)/); assert.match(h, /ghWrite\('journal\.json'/);
   assert.match(h, /var JR_FROM = 1796268600;/); assert.match(h, /Record \(3 Dec se\)/);
   const blk = h.slice(h.indexOf('var JR_FROM'), h.indexOf('function render() {'));
   assert.doesNotMatch(blk, /bal/);                      // balance kabhi journal me nahi
+});
+test('GOLD v1.5.2: lamba ANALYSIS popup scroll ho + neeche bhi FAISLA', () => {
+  const h = readFileSync('gold-killer/index.html', 'utf8');
+  assert.match(h, /APP_VERSION = '1\.5\.2'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.5\.2/);
+  assert.match(h, /\.mask\{[^}]*align-items:flex-start[^}]*overflow-y:auto/); assert.match(h, /\.sheet\{[^}]*margin-top:auto/);
+  assert.match(h, /\$\('mask'\)\.scrollTop = 0/); assert.match(h, />FAISLA: ' \+ \(col/);
 });
