@@ -51,3 +51,15 @@ test('groups + haal', () => {
   assert.equal(accState(acc['14'], {login: 14, age: 2, conn: true}, {run: true}, now).k, 'LIVE');
   assert.equal(accState(acc['14'], {login: 77, age: 2, conn: true}, {run: true}, now).k, 'ERR');
 });
+
+test('Edit me account number badla: purane ki jagah naya, slave naye master par', async () => {
+  const {replacePlan} = await import('../src/copyrules.js');
+  const acc = {'1546': {login: '1546', role: 'M'}, '7008': {login: '7008', role: 'S', master: '1546'}, '9': {login: '9', role: 'M'}};
+  assert.deepEqual(validate({role: 'M', login: '2222', origLogin: '1546', server: 'Ex', password: ''}, acc, true), ['नए अकाउंट का Password डालें']);
+  assert.deepEqual(validate({role: 'M', login: '2222', origLogin: '1546', server: 'Ex', password: 'x'}, acc, true), []);
+  assert.ok(validate({role: 'M', login: '9', origLogin: '1546', server: 'Ex', password: 'x'}, acc, true).length);   // pehle se hai
+  const a = buildAcc({role: 'M', login: '2222', server: 'Ex'}, 'ENC');
+  const u = replacePlan(acc, '1546', a);
+  assert.equal(u['acc/2222'].enc, 'ENC'); assert.equal(u['acc/1546'], null); assert.equal(u['st/1546'], null); assert.equal(u['acc/7008/master'], '2222');
+  assert.equal(u['acc/9/master'], undefined);
+});
