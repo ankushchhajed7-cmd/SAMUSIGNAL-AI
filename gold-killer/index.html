@@ -348,10 +348,10 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
       <span class="lbl">Strategy</span>
       <div class="panel prose">
         <p>Har side (BUY aur SELL) ki alag basket. BUY STOP market se $0.80 upar lagta hai aur girte gold ke saath neeche khiskta hai. Gold $0.80 palte to trade lagta hai.</p>
-        <p>Agla level pichhle trade se kam se kam $0.80 door. Lot 0.01 × 1.3 har level. Side ka profit $30 hote hi us side ke sab trade band.</p>
+        <p>Agla level pichhle trade se kam se kam $0.80 door. Lot jodi me (EA v1.15): 0.01, 0.01, 0.02, 0.02, 0.03, 0.03 … (har lot 2 baar). Side ka profit $30 hote hi us side ke sab trade band.</p>
         <p>App mode: START dabane par window (30/60/90 min) khulti hai. Window me hi nayi basket khulti hai, max 2 TP ke baad band. Window khatam / TP poore / SAFE EXIT ke baad BUY + SELL ka kul profit $5+ hote hi sab band; loss me kabhi nahi, kul $5 aane tak basket chalti rehti hai.</p>
         <p>Shaant market check: pichhle 30 min me gold $5 se zyada hila ho to EA nayi basket nahi kholta.</p>
-        <p>Deep bounce: basket 8 level par pahunche to naye chhote level band; 0.20 lot ke max 2 bounce trade, side ka profit $15 par band, $4000 loss par band.</p>
+        <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: pichhle 30 min me gold $7 ya zyada hila ho to START hi nahi hota; BUY + SELL ka kul loss −$1000 par sab band; raat 12–7 START band.</p>
         <p class="muted">News: high-impact USD news se 30 min pehle aur 30 min baad nayi basket nahi.</p>
       </div>
     </div>
@@ -525,6 +525,9 @@ var SGK = (function () {
   // v1.6.0 (user, 3 Dec): raat 12–7 IST START band (EA v1.14 bhi mana karta hai). v1.5.3 ka 'risk 85+ block' hataya —
   // 101 din backtest: risk 85+ par 95 START, sab plus; bade loss GREEN ke waqt aaye (raat / shaant dikhta market).
   L.NIGHT_FROM = 0; L.NIGHT_TO = 420;                    // IST minute: 00:00–07:00
+  // v1.7.0 (user, 4 Dec): 30 min range $7+ par START band (EA v1.15 StartRangeMax bhi). 4 Dec 07:55 ka GREEN START $13.8 range par
+  // laga aur basket L10 gayi. Backtest 73 din (GREEN START): range < $7 ki shart se −$1000 loss 5 / 9 -> 1 / 1 (jodi lot ke saath).
+  L.START_R30 = 7;
   L.nightIST = function (sec) { var m = L.istMin(sec); return L.NIGHT_FROM < L.NIGHT_TO ? (m >= L.NIGHT_FROM && m < L.NIGHT_TO) : (m >= L.NIGHT_FROM || m < L.NIGHT_TO); };
   // khidki ke pehle bhaav se sabse door gaya (ek disha ki chaal)
   L.moveIn = function (x) {
@@ -607,6 +610,7 @@ var SGK = (function () {
       else if (sp.mv15 >= L.SPIKE15) add(false, 'no', '15 min me $' + sp.mv15.toFixed(1) + ' ki chaal — EA $' + L.SPIKE15 + ' par SAFE EXIT karta hai', 50, 'spk');
       else add(true, 'ok', 'Tezi theek: 5 min $' + sp.mv5.toFixed(1) + ' · 15 min $' + sp.mv15.toFixed(1), 0, 'spk');
     }
+    if (o.r30 !== null && o.r30 !== undefined && o.r30 >= L.START_R30) { add(false, 'no', '30 min range $' + o.r30.toFixed(1) + ' — $' + L.START_R30 + ' ya zyada par START band (EA v1.15 bhi mana karta hai)', 0, 'med'); hard = true; hwhy(5, '30 min me $' + o.r30.toFixed(1) + ' hila — $' + L.START_R30 + ' se neeche aane do'); }   // v1.7.0
     if (o.calm && o.calm.ok === false) add(false, 'wa', 'EA ka shaant-check fail: 30 min $' + (+o.calm.r30).toFixed(1) + ' (seema $' + (+o.calm.lim).toFixed(0) + ') — EA nayi basket rok sakta hai', 10, 'tr30');
     score = Math.max(0, Math.min(100, score));
     var level = hard || score >= 50 ? 'RED' : 'GREEN';
@@ -730,7 +734,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.6.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya)
+var APP_VERSION = '1.7.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -1008,8 +1012,15 @@ function nightModal() {
   modal('RAAT 12 – 7 BAJE: START BAND', '<p class="r"><b>Raat 12 baje se subah 7 baje (IST) tak START nahi hota.</b></p><p>Galti se button dabe tab bhi trade nahi lagega — EA (v1.14) bhi mana karta hai. 7 baje ke baad START karo.</p><p class="muted">101 din ke backtest me sabse bade loss raat me aaye the.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   beep(330, 200); vib(120);
 }
+// v1.7.0: 30 min range $7+ -> START band (app ka hisaab ya EA ka status.rng)
+function rangeNow() { var st = S.status; if (st && st.rng && st.rng.on) return +st.rng.r30 || L.START_R30; return S.r30 !== null && S.r30 !== undefined && S.r30 >= L.START_R30 ? S.r30 : 0; }
+function rangeModal(r) {
+  modal('MARKET TEZ: START BAND', '<p class="r"><b>Pichhle 30 min me gold $' + (+r).toFixed(1) + ' hila — $' + L.START_R30 + ' ya zyada par START nahi hota.</b></p><p>Aise waqt START karne par basket jaldi gehri hoti hai (4 Dec 07:55: $13.8 par START → L10, −$467). EA (v1.15) bhi mana karta hai. Range $' + L.START_R30 + ' se neeche aane do.</p><p class="muted">Backtest 73 din: is shart se bade (−$1000) loss 5 / 9 → 1 / 1.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
+  beep(330, 200); vib(120);
+}
 function send(kind, extra, label) {
   if (kind === 'START' && nightNow()) { addLog('START roka: raat 12–7 baje START band', 'r'); return nightModal(); }   // v1.6.0
+  if (kind === 'START' && rangeNow()) { addLog('START roka: 30 min range $' + rangeNow().toFixed(1) + ' ($' + L.START_R30 + '+)', 'r'); return rangeModal(rangeNow()); }   // v1.7.0
   if (!token) { if (localStorage.getItem('sgkc_tok')) askPin(); else modal('Token chahiye', '<p>Button chalane ke liye Settings me GitHub token save karo.</p>'); return; }
   if (S.pending && Date.now() - S.pending.at < 90000) { modal('Pichhla command abhi chal raha hai', '<p>EA ne <b>' + esc(S.pending.cmd) + '</b> ka jawab abhi nahi diya. 15–60 second ruko.</p>', [{ t: 'Ruko' }, { t: 'Phir bhi bhejo', c: 'gbtn', f: function () { S.pending = null; send(kind, extra, label); } }]); return; }
   var c = L.cmd(kind, extra, Date.now());
@@ -1027,6 +1038,7 @@ $('startBtn').onclick = function () {
   if (lk.on || eaNews) return modal('NEWS TIME — trade nahi', '<p class="r"><b>' + esc(lk.on ? lk.text : (st.news.text || 'News')) + '</b></p><p>Badi news se 30 min pehle aur 30 min baad tak START nahi hota (EA bhi mana karega). News ke baad START karo.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   var v = S.verdict || { level: 'RED', msg: 'Data nahi' };
   if (nightNow()) return nightModal();                     // v1.6.0: raat 12–7 START band
+  if (rangeNow()) return rangeModal(rangeNow());           // v1.7.0: 30 min range $7+ START band
   var go = function () { send('START', { win: cfg.win, maxTP: cfg.maxTP, verdict: v.level, score: v.score }, 'START ' + cfg.win + 'm · ' + cfg.maxTP + ' TP'); };
   var body = '<p>Window <b>' + cfg.win + ' min</b> · Max <b>' + cfg.maxTP + ' TP</b></p><p>Jaanch: <b class="' + (v.level === 'GREEN' ? 'g' : v.level === 'YELLOW' ? 'a' : 'r') + '">' + v.level + '</b> — ' + esc(v.msg) + '</p>';
   if (v.level === 'RED') body += '<p class="r blink"><b>Risk zyada hai. Phir bhi START?</b></p>';

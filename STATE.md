@@ -3,6 +3,12 @@
 
 
 
+## v1.46.5 — 🥇 GOLD: 30 min range $7+ par START band + EA v1.15 jodi lot (GK app v1.7.0) (4 Dec 2026)
+- User (4 Dec): "TRADE LO ke baad turant market ulta, basket gehri" — 07:55 IST GREEN 20 START (range $13.8, halka trend ↓) → L10, dd −$521.
+- App: `L.START_R30 = 7` → verdict sidha RED "30 min me $X hila — $7 se neeche aane do"; START button + `send()` rokte
+  ("MARKET TEZ: START BAND"); EA ka `status.rng.on` bhi maana jaata hai. Strategy text: jodi lot, bounce nahi.
+- EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.15.mq5`: lot 0.01×2, 0.02×2 … (PairLots), 0.20 bounce band, StartRangeMax 7.
+- Backtest 73 din (GREEN START, raat band, −$1000 hadd): bade loss 5 / 9 → 1 / 1; net +6603 / +3466 → +4182 / +4634.
 ## v1.46.4 (copy page v1.3.1) — VPS tab: RAM kaun le raha (3 Dec 2026)
 - Copy Manager v1.09 `vpsl.mt5ram` [{copy, name, login, server, mb}] — har terminal64 ki WorkingSet + apne MT5 ka login (AppData origin.txt -> config\common.ini). Page par "RAM कौन ले रहा है" table (400 MB+ laal, 250+ peela).
 ## v1.46.3 (copy page v1.3.0) — VPS tab: Copy wale MT5 dikhao / chhupao (3 Dec 2026)
