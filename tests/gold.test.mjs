@@ -87,7 +87,7 @@ test('GOLD v1.5.3: AVOID me asli kaaran (news sirf jab sach me paas)', () => {
 });
 test('GOLD v1.6.0: raat 12-7 IST START band (85+ block hata) + EA loss hadd alert', () => {
   const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
-  assert.match(h, /APP_VERSION = '1\.6\.0'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.6\.0/);
+  assert.match(h, /APP_VERSION = '1\.\d+\.\d'/); assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.\d+\.\d/);
   assert.equal(L.START_BLOCK, undefined); assert.doesNotMatch(h, /startBlocked|blockModal/);
   const day0 = 1800000000 - ((1800000000 + 19800) % 86400), ist = (hh, mm) => day0 + hh * 3600 + mm * 60;   // IST aadhi raat
   assert.equal(L.istMin(ist(0, 0)), 0); assert.equal(L.istMin(ist(6, 59)), 419);
@@ -103,4 +103,19 @@ test('v1.46.2: teeno bade button ka alag-alag rang (gold / hara-teal / jamuni)',
   const g = h.match(/#gkBtn\{background:([^;]+);/)[1], d = h.match(/#dcBtn\{background:([^;]+);/)[1], c = h.match(/#cpBtn\{background:([^;]+);/)[1];
   assert.equal(new Set([g, d, c]).size, 3);
   assert.match(h, /#gkBtn::after,#dcBtn::after,#cpBtn::after/);
+});
+test('GOLD v1.7.0: 30 min range $7+ par START band (EA v1.15) + jodi lot text', () => {
+  const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
+  assert.equal(L.START_R30, 7);
+  const base = {online: true, r60: 9, spread: 0.2, news: {}};
+  const v1 = L.verdict(Object.assign({}, base, {r30: 13.8}));
+  assert.equal(v1.level, 'RED'); assert.match(v1.msg, /30 min me \$13\.8 hila/);
+  assert.ok(v1.reasons.some(r => r.k === 'med' && /START band/.test(r.text)));
+  const v2 = L.verdict(Object.assign({}, base, {r30: 6.9}));
+  assert.ok(!v2.reasons.some(r => /ya zyada par START band/.test(r.text)));
+  // raat ka kaaran range se upar (priority)
+  assert.match(L.verdict(Object.assign({}, base, {r30: 9, night: true})).msg, /raat 12–7/);
+  assert.match(h, /if \(kind === 'START' && rangeNow\(\)\)/); assert.match(h, /if \(rangeNow\(\)\) return rangeModal\(rangeNow\(\)\);/);
+  assert.match(h, /st\.rng && st\.rng\.on/);
+  assert.match(h, /0\.01, 0\.01, 0\.02, 0\.02/); assert.doesNotMatch(h, /Lot 0\.01 × 1\.3/);
 });
