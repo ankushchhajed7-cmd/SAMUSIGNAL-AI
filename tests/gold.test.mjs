@@ -128,6 +128,16 @@ test('GOLD v1.8.0: EA v1.16 MEL — TP chhota, reducer text, default 60 min / 1 
   assert.equal(L.sideTP({tp: 30}, 7), 30);   // purana EA (sg nahi) -> $30
   assert.match(h, /win: 60, maxTP: 1, mel: 1/); assert.match(h, /if \(cfg\.mel !== 1\)/);
   assert.match(h, /Reducer \(v1\.16\)/); assert.match(h, /−\$1500 par sab band/);
-  assert.match(h, /APP_VERSION = '1\.8\.0'/);
-  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.0/);
+  assert.match(h, /APP_VERSION = '1\.8\.\d'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.\d/);
+});
+test('GOLD v1.8.1: EA v1.17 GREEN alert ka haal (status.grn)', () => {
+  const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
+  assert.match(L.grnInfo({}).text, /EA v1\.17 lagao/);
+  const g = L.grnInfo({grn: {use: true, lv: 'GREEN', sc: 10, since: 1764829920, sent: 1764830040, push: 'OK 11:44', tg: 'OK 11:44'}});
+  assert.ok(g.ok); assert.match(g.text, /EA: GREEN \(score 10\)/); assert.match(g.text, /aakhri khabar/); assert.match(g.text, /Telegram: OK/);
+  const b = L.grnInfo({grn: {use: true, lv: 'RED', sc: 60, sent: 0, push: 'MT5 Options > Notifications me MetaQuotes ID daalo', tg: 'Telegram me bot ko /start bhejo'}});
+  assert.ok(!b.ok); assert.match(b.text, /abhi tak khabar nahi/);
+  assert.match(h, /'GREEN alert \(phone\)'/); assert.match(h, /https:\/\/api\.telegram\.org/);
+  assert.match(h, /APP_VERSION = '1\.8\.1'/);
 });
