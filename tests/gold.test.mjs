@@ -119,3 +119,15 @@ test('GOLD v1.7.0: 30 min range $7+ par START band (EA v1.15) + jodi lot text', 
   assert.match(h, /st\.rng && st\.rng\.on/);
   assert.match(h, /0\.01, 0\.01, 0\.02, 0\.02/); assert.doesNotMatch(h, /Lot 0\.01 × 1\.3/);
 });
+test('GOLD v1.8.0: EA v1.16 MEL — TP chhota, reducer text, default 60 min / 1 TP', () => {
+  const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
+  const st = {tp: 30, sg: {tp: [30, 3, 10, 6, 2]}};
+  assert.equal(L.sideTP(st, 1), 30); assert.equal(L.sideTP(st, 2), 30);
+  assert.equal(L.sideTP(st, 3), 10); assert.equal(L.sideTP(st, 5), 10);
+  assert.equal(L.sideTP(st, 6), 2); assert.equal(L.sideTP(st, 12), 2);
+  assert.equal(L.sideTP({tp: 30}, 7), 30);   // purana EA (sg nahi) -> $30
+  assert.match(h, /win: 60, maxTP: 1, mel: 1/); assert.match(h, /if \(cfg\.mel !== 1\)/);
+  assert.match(h, /Reducer \(v1\.16\)/); assert.match(h, /−\$1500 par sab band/);
+  assert.match(h, /APP_VERSION = '1\.8\.0'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.0/);
+});
