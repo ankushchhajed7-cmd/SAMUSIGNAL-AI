@@ -356,6 +356,8 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
         <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: pichhle 30 min me gold $7 ya zyada hila ho to START hi nahi hota; BUY + SELL ka kul loss −$1500 par sab band (v1.16); raat 12–7 START band.</p>
         <p class="muted">Backtest (EA v1.16, 100 din, 10 run): net +7,898 (pehle +4,322), sabse bada DD −1,499 (pehle −2,304), bada loss 0, recovery ~3 din. Pehle demo par 1–2 hafte chalao.</p>
         <p class="muted">News: high-impact USD news se 30 min pehle aur 30 min baad nayi basket nahi.</p>
+        <p><b>Phone par GREEN khabar (EA v1.17):</b> EA har 15 sec app jaisi jaanch karta hai. GREEN 2 min tika → MT5 mobile app me push + Telegram message (jaise "🟢 GOLD GREEN — TRADE LO · 11:42 IST · Gold 3712.40"). RED ki khabar nahi aati. Ek khabar ke baad 30 min dobara nahi; START chalu ho ya market band ho to nahi.</p>
+        <p class="muted">Setup ek baar: (1) phone ke MT5 app → Settings → Messages → MetaQuotes ID copy → VPS ke MT5 me Tools → Options → Notifications → ID daalo + tick. (2) Telegram me @BotFather → /newbot → token copy → EA input <b>TelegramToken</b> me daalo; Tools → Options → Expert Advisors → WebRequest list me <b>https://api.telegram.org</b> jodo; apne bot ko /start bhejo — 1 min me "GREEN alert jud gaya" aayega.</p>
       </div>
     </div>
     <div class="sec">
@@ -538,6 +540,19 @@ var SGK = (function () {
     if (t[3] > 0 && n >= t[3]) return t[4];
     if (t[1] > 0 && n >= t[1]) return t[2];
     return t[0] || base;
+  };
+  // v1.8.1 (EA v1.17): EA khud GREEN jaanch karke phone par khabar bhejta hai (MT5 push + Telegram) — status.grn
+  L.grnInfo = function (st, now) {
+    var g = st && st.grn;
+    if (!g) return { ok: false, text: '— (EA v1.17 lagao)' };
+    if (!g.use) return { ok: false, text: 'band (EA me UseGreenAlert = false)' };
+    var t = function (x) { return L.hm12(L.istMin(x)); };
+    var a = ['EA: ' + (g.lv || '…') + (g.sc !== undefined ? ' (score ' + g.sc + ')' : '')];
+    if (g.lv === 'GREEN' && g.since) a.push(t(g.since) + ' se');
+    a.push(g.sent ? 'aakhri khabar ' + t(g.sent) : 'abhi tak khabar nahi');
+    a.push('MT5: ' + (g.push || '—'));
+    a.push('Telegram: ' + (g.tg || '—'));
+    return { ok: /^OK/.test(g.push || '') || /^OK|chat mil/.test(g.tg || ''), text: a.join(' · ') };
   };
   L.nightIST = function (sec) { var m = L.istMin(sec); return L.NIGHT_FROM < L.NIGHT_TO ? (m >= L.NIGHT_FROM && m < L.NIGHT_TO) : (m >= L.NIGHT_FROM || m < L.NIGHT_TO); };
   // khidki ke pehle bhaav se sabse door gaya (ek disha ki chaal)
@@ -745,7 +760,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.8.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP)
+var APP_VERSION = '1.8.1';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -1354,6 +1369,7 @@ function renderTrades(st) {
     ['Shaant check', st.calm ? ('30 min range $' + (+st.calm.r30).toFixed(1) + ' / seema $' + st.calm.lim + ' · ' + (st.calm.ok ? '<span class="g">theek</span>' : '<span class="a">ruka</span>')) : '—'],
     ['News', esc(st.news && st.news.text || '—')],
     ['Spread', '$' + (+st.sp || 0).toFixed(2)],
+    ['GREEN alert (phone)', esc(L.grnInfo(st).text)],   // v1.8.1
     ['Basket TP', st.sg && st.sg.tp ? (L.money(st.sg.tp[0]) + ' · ' + st.sg.tp[1] + '+ trade ' + L.money(st.sg.tp[2]) + ' · ' + st.sg.tp[3] + '+ trade ' + L.money(st.sg.tp[4])) : L.money(st.tp || 30)],
     ['Reducer', st.sg ? (st.sg.red ? (st.sg.red + '+ trade · jod ≥ ' + L.money(st.sg.redMin) + ' · ' + (st.sg.redN || 0) + ' baar') : 'band') + ' · gap $' + (+st.sg.gap || 0).toFixed(2) : '— (EA v1.16 lagao)'],
     ['Aakhri command', st.lastCmd ? esc((st.lastCmd.cmd || '') + ' → ' + (st.lastCmd.res || '')) : '—'],

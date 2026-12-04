@@ -3,6 +3,10 @@
 
 
 
+## v1.46.7 — 🥇 GOLD: phone par GREEN khabar (EA v1.17, GK app v1.8.1) (4 Dec 2026)
+- User (4 Dec): "ऐप नहीं खोला तो पता नहीं चलता कि GREEN है (aaj 26 min der)" → "A (MT5 push) और B (Telegram) दोनों; RED की सूचना नहीं".
+- EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.17.mq5` (PR #301): app `L.verdict` ka port har 15 sec; GREEN 2 min tika → MT5 push + Telegram; 30 min me ek.
+- App: `L.grnInfo(st)` — info table "GREEN alert (phone)" (EA ka faisla, aakhri khabar, MT5 / Telegram haal); strategy page par setup ke kadam.
 ## v1.46.6 — 🥇 GOLD: EA v1.16 MEL / Smart Grid (GK app v1.8.0) (4 Dec 2026)
 - User (4 Dec): "Final, मेल वाली स्ट्रैटेजी बना दो" — strategy lab ki Strategy 1 + 3 ka mel.
 - EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.16.mq5` (PR #300): reducer (side 4+ trade → naya + sabse ghata jod ≥ $1 par dono band),
