@@ -106,11 +106,28 @@ test('v1.1.0: sirf EK final — disha ka jod; ulte chart barabar = NO TRADE; pap
   const {perfAdj} = await import('../src/patternrules.js');
   const base = [[0, 100], [60, 110], [70, 103], [80, 110], [95, 120], [105, 112], [115, 119.8]];
   const r = analyzeAll(path([...base, [124, 110.5], [128, 112.2]]));
-  assert.equal(r.best.dir, 'SELL'); assert.ok(r.conf >= r.best.score);
+  assert.equal(r.best.dir, 'SELL'); assert.equal(r.conf, undefined);   /* v1.2.0: nakli bharosa hata */
   assert.ok(r.agree.every(x => x.dir === 'SELL' && x.k !== r.best.k));
   /* record: M ka paper kharab (10 me 1 jeet) -> rank kam, koi aur SELL chart upar aa sakta hai */
   const bad = Array.from({length: 10}, (_, i) => ({k: 'm', res: i ? 'SL' : 'TP', pl: i ? -1 : 1}));
   const adj = perfAdj(bad); assert.ok(adj.m < 0);
   const r2 = analyzeAll(path([...base, [124, 110.5], [128, 112.2]]), {perf: adj});
   assert.equal(r2.best.dir, 'SELL'); assert.notEqual(r2.best.k, 'm');
+});
+test('v1.2.0 pickReal: sirf asli record ok wala FINAL; record nahi / ghaata / ulte = NO TRADE', async () => {
+  const {pickReal} = await import('../src/patternrules.js');
+  const mk = (k, dir) => ({k, dir, score: 80, fit: true, plan: {}});
+  const r = () => { const f = [mk('ch', 'BUY'), mk('sd', 'BUY'), mk('rt', 'SELL')]; return {fit: f, list: f.slice()} };
+  const rec = {pat: {ch: {n: 500, R: 0.25, ok: true}, sd: {n: 300, R: 0.4, ok: true}, rt: {n: 200, R: -0.1, ok: false}}};
+  let p = pickReal(r(), rec); assert.equal(p.best.k, 'sd'); assert.equal(p.agree[0].k, 'ch'); assert.equal(p.againstL[0].k, 'rt');
+  p = pickReal(r(), null); assert.equal(p.best, null); assert.equal(p.why, 'norec');
+  p = pickReal(r(), {pat: {ch: {n: 20, R: 0.5, ok: false}}}); assert.equal(p.best, null); assert.equal(p.why, 'badrec');
+  p = pickReal(r(), {pat: {ch: {n: 99, R: 0.3, ok: true}, rt: {n: 99, R: 0.28, ok: true}}}); assert.equal(p.best, null); assert.equal(p.why, 'ulte');
+  p = pickReal({fit: [], list: []}, rec); assert.equal(p.why, 'nofit');
+});
+test('data/pattern-stats.json: Backtest Lab ka record, XAUUSD 15m maujood', async () => {
+  const {readFileSync} = await import('node:fs');
+  const S = JSON.parse(readFileSync('data/pattern-stats.json', 'utf8'));
+  assert.ok(S.rec['XAUUSD|15min'] && S.data.XAUUSD.days > 50);
+  Object.values(S.rec).forEach(v => Object.values(v.pat).forEach(x => { if(x.ok) assert.ok(x.n >= 30 && x.R >= 0.1 && x.RA >= 0.05 && x.RB >= 0.05) }));
 });

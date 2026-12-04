@@ -4,7 +4,7 @@
    Naya pattern jodna = DETECT me ek function + PATTERNS me ek line. */
 import {ema, atr} from './engine.js';
 
-export const PT_VERSION = '1.1.0';
+export const PT_VERSION = '1.2.0';
 export const MIN_SCORE = 70;
 export const PATTERNS = [
   {k: 'sr', ic: '📏', n: 'Support / Resistance', s: 'range ke kinare'},
@@ -439,8 +439,7 @@ export function analyzeAll(b, {px, on = {}, minScore = MIN_SCORE, now = Date.now
   const rank = x => x.score + clamp(+perf[x.k] || 0, -10, 10);
   const best = fit.length && !conflict ? fit.filter(x => x.dir === dir).sort((x, y) => rank(y) - rank(x))[0] : null;
   const agree = best ? fit.filter(x => x.dir === dir && x.k !== best.k) : [], against = best ? fit.filter(x => x.dir !== dir) : [];
-  const conf = best ? Math.round(clamp(best.score + 4 * agree.length - 8 * against.length, 0, 97)) : 0;
-  return {at: now, px, a, n, tr: ctx.tr, list, fit, miss, best, conf, agree, againstL: against, conflict, strong: agree.length >= 1, against: against.length, minScore};
+  return {at: now, px, a, n, tr: ctx.tr, list, fit, miss, best, agree, againstL: against, conflict, strong: agree.length >= 1, against: against.length, minScore};
 }
 
 /* ---------- 📝 paper / ✋ liya — har trade candles se aage chalta ----------
@@ -487,6 +486,22 @@ export function manualClose(T, px, now = Date.now()){
   if(T.done) return T;
   if(T.status === 'PENDING'){ T.done = true; T.status = T.res = 'CANCEL'; T.endT = now; return T }
   close(T, px, 'MANUAL', now); return T;
+}
+/* v1.2.0: owner — "score nakli nahi, asli data par". FINAL ab SAMU Backtest Lab ke asli record se (research/pattern-14, Exness M1,
+   wahi engine, spread ke baad): sirf wo fit chart jiska record ok (30+ trade, औसत R >= 0.10, pehle 60% aur baad ke 40% dono me R >= 0.05).
+   Unme sabse zyada औसत R = FINAL. Ulti disha ka ok chart (R >= 80% FINAL ka) bhi ho = NO TRADE. Record nahi / koi ok nahi = NO TRADE. */
+export function pickReal(r, rec){
+  const R = rec && rec.pat ? rec.pat : null;
+  const fit = r.fit.map(x => Object.assign(x, {rec: R ? R[x.k] || null : null}));
+  r.list.forEach(x => { if(!('rec' in x)) x.rec = R ? R[x.k] || null : null });
+  const ok = fit.filter(x => x.rec && x.rec.ok).sort((a, b) => b.rec.R - a.rec.R);
+  let best = ok[0] || null, conflict = false, why = '';
+  const opp = best ? ok.filter(x => x.dir !== best.dir) : [];
+  if(best && opp.length && opp[0].rec.R >= 0.8 * best.rec.R){ conflict = true; best = null; why = 'ulte' }
+  else if(!R) why = 'norec';
+  else if(!fit.length) why = 'nofit';
+  else if(!best) why = 'badrec';
+  return {best, ok, conflict, why, agree: best ? fit.filter(x => x.dir === best.dir && x.k !== best.k) : [], againstL: best ? fit.filter(x => x.dir !== best.dir) : []};
 }
 export function perfAdj(L, minN = 10){
   const o = {}; tradeStats(L).byPat.forEach(x => { if(x.n >= minN) o[x.k] = Math.max(-10, Math.min(10, (x.pct - 50) * 0.3)) }); return o;

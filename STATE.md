@@ -1,5 +1,15 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.2 — 🧩 PATTERN v1.2.0: FINAL = asli backtest record (nakli "bharosa" hataya) (4 Dec 2026)
+- User (4 Dec): "scoring nakli na ho, asli data par ho; nahi hai to asli data se milao, phir score". Sach: v1.0–1.1 ka score chart ki banawat naapta tha
+  (mere rakhe number), jeet ki sambhavna nahi; "Bharosa" me har saath wale chart ka +4 nakli tha (80 → 92). Dono hataye.
+- SAMU Backtest Lab v0.9.11 `research/pattern-14/bt.mjs`: wahi `analyzeAll()` har band candle par, Exness M1 (30 symbol, 101 din), spread ke saath.
+  Kul edge nahi (gold 15m ≈ 0R, forex 5m bada minus). Pass: 30+ fit trade, औसत R ≥ 0.10, pehle 60% / baad 40% dono R ≥ 0.05 → 36 / 1228 combo.
+- `data/pattern-stats.json` (Lab ka output) + `pickReal(r, rec)`: FINAL sirf pass wale fit chart se (sabse zyada औसत R); ulti disha ka pass chart
+  (R ≥ 80%) = NO TRADE; record nahi / ghaata = NO TRADE (fit chart ka record dikhata). Final card par "📊 Asli record": trade, jeet %, औसत R, A / B hissa.
+- Baaki charts par bhi record (✓ / ✗). Paper ranking (`perfAdj`) abhi FINAL me nahi. Tests 13 (pattern). Version 1.47.2.
+- Engine (detector) badle to Lab me `bt.mjs` dobara + nayi `pattern-stats.json` yahan.
+
 ## v1.47.1 — 🧩 PATTERN v1.1.0: sirf EK final chart, sabse upar (4 Dec 2026)
 - User (4 Dec, live dekh kar): "3-4 signal, sabka SL TP alag — confusion. Ek hi perfect chart, sabse zyada sambhavna wala; wahi shuru me, baaki neeche".
 - `analyzeAll`: disha = fit chart ke score ka jod (BUY vs SELL); ulti disha ka jod >= 90% = ⏸ NO TRADE (chart aapas me ulte).

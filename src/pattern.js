@@ -1,4 +1,4 @@
-/* 🧩 PATTERN page v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
+/* 🧩 PATTERN page v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
    upar TradingView live chart, neeche ANALYSIS button. Analysis 14 pattern-chart (S/R, HH/HL, M, W, Supply/Demand, Triangle,
    H&S, Channel, Sweep, Retest, Fibo, Flag, Wedge, FVG) se milata hai; jo fit baithe (score >= 70) unke chart lakeer ke saath,
    aur sabse achhe ka trade: MARKET / LIMIT / STOP + Entry, SL, TP.
@@ -7,7 +7,7 @@
 import {LS, keys, series, quotes, feedStatus} from './data.js';
 import {SPECS, PAIRS, fmt, pipUsd} from './symbols.js';
 import {TF_MS} from './engine.js';
-import {PT_VERSION, PATTERNS, patName, analyzeAll, perfAdj, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
+import {PT_VERSION, PATTERNS, patName, analyzeAll, pickReal, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -46,6 +46,15 @@ function mountTV(force){
   box.lastChild.appendChild(sc);
 }
 
+/* ---------- 📊 asli record (SAMU Backtest Lab research/pattern-14 -> data/pattern-stats.json) ---------- */
+let ST = null;
+async function loadStats(){
+  if(ST) return ST;
+  try{ const r = await fetch('data/pattern-stats.json', {cache: 'no-cache'}); ST = r.ok ? await r.json() : null }catch(e){ ST = null }
+  return ST || {rec: {}, data: {}};
+}
+const recTxt = x => x ? `${x.n} trade · jeet ${x.pct}% · औसत ${x.R >= 0 ? '+' : ''}${x.R}R` : 'record nahi';
+
 /* ---------- 🔍 ANALYSIS ---------- */
 async function run(){
   if(S.busy) return;
@@ -59,9 +68,11 @@ async function run(){
     S.step = '<span class="spin">◐</span> 14 chart se mila rahe hain…'; render();
     let px = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0){ px = q.p; S.live[sym] = q.p } }catch(e){}
     if(!(px > 0)) px = all[all.length - 1].c;
-    const r = analyzeAll(closed, {px, on: S.cfg.on, minScore: S.cfg.min, now, perf: perfAdj(S.trades.filter(x => x.kind === 'paper'))});
+    const r = analyzeAll(closed, {px, on: S.cfg.on, minScore: S.cfg.min, now});
+    const st = await loadStats(), rk = sp.n + '|' + tf;
+    Object.assign(r, pickReal(r, st.rec[rk]), {rk, rd: st.data[sp.n] || null, rAt: st.at || ''});
     S.res = Object.assign(r, {sym, tf, src: got.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData', bars: all.slice(-200), usdU: pipUsd(sym, 0.01) / sp.pip});
-    S.step = `✓ ${hm(now)} · ${esc(S.res.src)} · ${closed.length} candle · ${r.best ? '⭐ ' + esc(patName(r.best.k)) : 'NO TRADE'}`;
+    S.step = `✓ ${hm(now)} · ${esc(S.res.src)} · ${closed.length} candle · ${r.best ? '⭐ ' + esc(patName(r.best.k)) + ' (asli record)' : 'NO TRADE'}`;
     if(S.cfg.auto && r.best){ const t = addTrade('paper', r.best, true); if(t) S.step += ' · 🤖 paper me juda' }
   }catch(e){
     S.step = `<span style="color:var(--dn)">❌ ${esc(e.message || String(e))}</span>`;
@@ -173,9 +184,9 @@ function tradeBtns(k, old){
 function restCharts(r){
   const ord = PATTERNS.filter(P => !(r.best && r.best.k === P.k)).map(P => ({P, it: r.list.find(x => x.k === P.k), ms: r.miss.find(x => x.k === P.k)}))
     .sort((x, y) => (y.it ? y.it.score + (y.it.fit ? 100 : 0) : -1) - (x.it ? x.it.score + (x.it.fit ? 100 : 0) : -1));
-  return `<div class="lbl" style="margin:6px 4px 0">BAAKI ${ord.length} CHART — sirf dekhne ke liye (trade upar wale ⭐ ka)</div>` + ord.map(({P, it, ms}) => {
+  return `<div class="lbl" style="margin:6px 4px 0">${r.best ? `BAAKI ${ord.length} CHART — sirf dekhne ke liye (trade upar wale ⭐ ka)` : `${ord.length} CHART — sirf dekhne ke liye`}</div>` + ord.map(({P, it, ms}) => {
     const tag = it ? (it.fit ? `<span class="nofit" style="color:var(--up);border-color:rgba(47,224,138,0.4)">✓ ${it.dir} ${it.score}</span>` : `<span class="nofit">✗ ${it.dir} ${it.score}</span>`) : '<span class="nofit">✗ NOT FIT</span>';
-    const why = it ? (it.fit ? it.why[0] : `score ${it.score} — ${r.minScore} se kam`) : ms ? ms.why : '';
+    const why = (it ? (it.fit ? it.why[0] : `match ${it.score} — ${r.minScore} se kam`) : ms ? ms.why : '') + (it && it.fit ? ` · record: ${recTxt(it.rec)}${it.rec && it.rec.ok ? ' ✓' : ' ✗'}` : '');
     return `<div class="pr dim" style="${it && it.fit ? 'opacity:.8' : ''}"><div class="r1"><span class="nm" style="font-size:14px">${esc(P.ic)} ${esc(P.n)}</span>${tag}</div>
       <div class="note" style="margin-top:4px">${esc(why)}</div><div class="mini sm" data-mini="${esc(P.k)}"></div></div>`;
   }).join('');
@@ -193,22 +204,26 @@ function anHtml(){
     const P = PATTERNS.find(x => x.k === b.k);
     h += `<div class="pr fit" style="padding:14px">
       <div class="lbl" style="color:var(--gold)">⭐ ABHI KA EK CHART</div>
-      <div class="r1" style="margin-top:4px"><span class="nm" style="font-size:18px">${esc(P.ic)} ${esc(P.n)}</span><span class="sc">${r.conf}<small>/100</small></span></div>
+      <div class="r1" style="margin-top:4px"><span class="nm" style="font-size:18px">${esc(P.ic)} ${esc(P.n)}</span><span class="sc" style="color:var(--up)">+${b.rec.R}<small>R</small></span></div>
       <div style="text-align:center;margin:10px 0 4px"><div class="big" style="color:${vc(b.dir)};font-size:34px">${b.dir === 'BUY' ? '🟢' : '🔴'} ${esc(otName(b.dir, b.plan.type))}</div>
         <div class="note">${b.plan.type === 'MARKET' ? 'Bhaav abhi entry par hai — seedha market' : b.plan.type === 'LIMIT' ? 'Bhaav wapas entry par aaye tab bharega' : 'Bhaav entry ke paar jaaye tab bharega (breakout)'}</div></div>
       <div class="mini big" data-mini="${esc(b.k)}" data-plan="1"></div>
       ${levels(sym, b, r.usdU)}
       <ul class="why">${b.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
-      <div class="note">Bharosa ${r.conf}/100 = chart ka score ${b.score}${r.agree.length ? ` + ${r.agree.length} aur chart isi disha me (${r.agree.map(x => esc(patName(x.k))).join(', ')})` : ''}${r.againstL.length ? ` − ${r.againstL.length} ulta` : ''}. Ye score hai, guarantee nahi.</div>
+      <div class="alert g" style="margin-top:8px;line-height:1.6"><b>📊 Asli record</b> — ${esc(sp.n)} ${esc(TFS.find(x => x[0] === r.tf)[1])}, Exness ${r.rd ? esc(r.rd.from) + ' → ' + esc(r.rd.to) + ' (' + r.rd.days + ' din)' : ''}<br>
+        Jab bhi ye chart fit baitha: <b>${b.rec.n} trade · jeet ${b.rec.pct}% · औसत +${b.rec.R}R</b> (har $1 risk par ~$${b.rec.R} fayda, spread ke baad)<br>
+        Pehla 60%: ${b.rec.RA >= 0 ? '+' : ''}${b.rec.RA}R · baad ka 40%: ${b.rec.RB >= 0 ? '+' : ''}${b.rec.RB}R — dono hisson me plus${b.rec.pct < 40 ? '<br>Jeet % kam hai par TP bada (1:' + b.plan.rr + ') — isliye kul fayde me' : ''}</div>
+      <div class="note" style="margin-top:6px">Chart match ${b.score} · ${r.agree.length ? `saath: ${r.agree.map(x => esc(patName(x.k))).join(', ')}` : 'koi aur chart saath nahi'}${r.againstL.length ? ` · ulte: ${r.againstL.map(x => esc(patName(x.k))).join(', ')}` : ''}. Pichhla record hai, aage ki guarantee nahi.</div>
       ${tradeBtns(b.k, old)}</div>`;
-  }else if(r.conflict){
-    const bs = r.fit.filter(x => x.dir === 'BUY').map(x => patName(x.k)), ss = r.fit.filter(x => x.dir === 'SELL').map(x => patName(x.k));
-    h += `<div class="card" style="text-align:center;border-color:var(--gold)"><div class="big" style="color:var(--gold)">⏸ NO TRADE</div>
-      <div class="note" style="margin-top:6px">Chart aapas me ulte — BUY: ${esc(bs.join(', '))} · SELL: ${esc(ss.join(', '))}. Saaf hone tak ruko.</div></div>`;
   }else{
-    const near = r.list[0];
+    const fl = r.fit.map(x => `<div class="row"><span>${esc(patName(x.k))} <b style="color:${vc(x.dir)}">${x.dir}</b></span><span class="l2">${x.rec ? recTxt(x.rec) + (x.rec.ok ? ' ✓' : ' ✗') : 'record nahi'}</span></div>`).join('');
+    const msg = r.why === 'ulte' ? 'Asli record wale chart aapas me ulte (BUY aur SELL dono) — saaf hone tak ruko.'
+      : r.why === 'norec' ? `${esc(sp.n)} ${esc(TFS.find(x => x[0] === r.tf)[1])} ka Backtest Lab record nahi — bina record ke trade nahi.`
+      : r.why === 'nofit' ? `Koi chart ${r.minScore} tak fit nahi baitha. Thodi der baad dobara ANALYSIS.`
+      : 'Chart fit to baithe, par inka pichhla asli record ghaate ka / kam trade ka hai — isliye trade nahi.';
     h += `<div class="card" style="text-align:center;border-color:var(--gold)"><div class="big" style="color:var(--gold)">⏸ NO TRADE</div>
-      <div class="note" style="margin-top:6px">Koi chart ${r.minScore} tak fit nahi baitha${near ? ` — sabse paas: ${esc(patName(near.k))} (${near.score})` : ''}. Thodi der baad dobara ANALYSIS.</div></div>`;
+      <div class="note" style="margin-top:6px">${msg}</div>${fl ? `<div style="text-align:left;margin-top:8px">${fl}</div>` : ''}
+      <div class="note" style="margin-top:6px">Trade sirf us chart par jiska record: 30+ trade, औसत R ≥ 0.10, aur pehle / baad dono hisson me plus.</div></div>`;
   }
   h += restCharts(r);
   return h;
@@ -292,6 +307,7 @@ async function hardRefresh(){
 }
 
 $('pVer').textContent = 'v' + PT_VERSION;
+loadStats();
 $('pRef').onclick = hardRefresh;
 render(); clock(); updateTrades();
 let wasOld = false;
