@@ -4,7 +4,7 @@
    Naya pattern jodna = DETECT me ek function + PATTERNS me ek line. */
 import {ema, atr} from './engine.js';
 
-export const PT_VERSION = '1.2.0';
+export const PT_VERSION = '1.3.0';
 export const MIN_SCORE = 70;
 export const PATTERNS = [
   {k: 'sr', ic: '📏', n: 'Support / Resistance', s: 'range ke kinare'},
@@ -449,7 +449,7 @@ export function newTrade(o){
   const T = {id: o.id, kind: o.kind || 'paper', sym: o.sym, name: o.name, d: o.d, dir: o.dir, type: o.type, k: o.k, score: o.score,
     entry: +o.entry, sl: +o.sl, tp: +o.tp, usdU: +o.usdU || 1, at: o.at, exp: (o.expMin || 240) * 60e3, tf: o.tf || '',
     status: o.type === 'MARKET' ? 'OPEN' : 'PENDING', fillT: o.type === 'MARKET' ? o.at : null, next: Math.ceil(o.at / 60e3) * 60e3,
-    mfe: 0, mae: 0, done: false, res: '', pl: 0, endT: null};
+    q: o.q || '', mfe: 0, mae: 0, done: false, res: '', pl: 0, endT: null};
   return T;
 }
 const plOf = (T, px) => B(T.dir) * (px - T.entry) * T.usdU;
@@ -487,22 +487,29 @@ export function manualClose(T, px, now = Date.now()){
   if(T.status === 'PENDING'){ T.done = true; T.status = T.res = 'CANCEL'; T.endT = now; return T }
   close(T, px, 'MANUAL', now); return T;
 }
-/* v1.2.0: owner — "score nakli nahi, asli data par". FINAL ab SAMU Backtest Lab ke asli record se (research/pattern-14, Exness M1,
-   wahi engine, spread ke baad): sirf wo fit chart jiska record ok (30+ trade, औसत R >= 0.10, pehle 60% aur baad ke 40% dono me R >= 0.05).
-   Unme sabse zyada औसत R = FINAL. Ulti disha ka ok chart (R >= 80% FINAL ka) bhi ho = NO TRADE. Record nahi / koi ok nahi = NO TRADE. */
-export function pickReal(r, rec){
+/* v1.3.0: owner — "market me hamesha koi na koi pattern chalta hai, NO TRADE nahi; us time ka sabse sahi pattern pakdo".
+   (Backtest: 99.7% candle par koi pattern milta hai.) Isliye HAMESHA ek FINAL, aur saath me uski asli quality (Backtest Lab record):
+   q 'ok'   = fit chart jiska record pass (30+ trade, औसत R >= 0.10, pehle 60% / baad 40% dono R >= 0.05) — unme sabse zyada R
+   q 'weak' = koi pass nahi -> fit chart (na ho to koi bhi mila chart) jiska record sabse achha (10+ trade), chahe ghaate ka ho
+   q 'norec'= is pair / TF ka record nahi -> sabse ooncha match score
+   q 'none' = ek bhi pattern nahi (bahut kam). Record ke number hamesha saaf dikhte hain — chhupate nahi. */
+export function pickOne(r, rec){
   const R = rec && rec.pat ? rec.pat : null;
-  const fit = r.fit.map(x => Object.assign(x, {rec: R ? R[x.k] || null : null}));
-  r.list.forEach(x => { if(!('rec' in x)) x.rec = R ? R[x.k] || null : null });
-  const ok = fit.filter(x => x.rec && x.rec.ok).sort((a, b) => b.rec.R - a.rec.R);
-  let best = ok[0] || null, conflict = false, why = '';
-  const opp = best ? ok.filter(x => x.dir !== best.dir) : [];
-  if(best && opp.length && opp[0].rec.R >= 0.8 * best.rec.R){ conflict = true; best = null; why = 'ulte' }
-  else if(!R) why = 'norec';
-  else if(!fit.length) why = 'nofit';
-  else if(!best) why = 'badrec';
-  return {best, ok, conflict, why, agree: best ? fit.filter(x => x.dir === best.dir && x.k !== best.k) : [], againstL: best ? fit.filter(x => x.dir !== best.dir) : []};
+  r.list.forEach(x => { x.rec = R ? R[x.k] || null : null });
+  const byR = (a, b) => (b.rec.R - a.rec.R) || (b.score - a.score);
+  const ok = r.list.filter(x => x.fit && x.rec && x.rec.ok).sort(byR);
+  let best = null, q = 'none';
+  if(ok.length){ best = ok[0]; q = 'ok' }
+  else{
+    const fitRec = r.list.filter(x => x.fit && x.rec && x.rec.n >= 10), anyRec = r.list.filter(x => x.rec && x.rec.n >= 10);
+    const pool = fitRec.length ? fitRec : anyRec;
+    if(pool.length){ best = pool.sort(byR)[0]; q = 'weak' }
+    else if(r.list.length){ best = [...r.list].sort((a, b) => b.score - a.score)[0]; q = 'norec' }
+  }
+  const others = best ? r.list.filter(x => x.fit && x.k !== best.k) : [];
+  return {best, q, ok, agree: others.filter(x => x.dir === best.dir), againstL: others.filter(x => x.dir !== best.dir)};
 }
+export const pickReal = pickOne;
 export function perfAdj(L, minN = 10){
   const o = {}; tradeStats(L).byPat.forEach(x => { if(x.n >= minN) o[x.k] = Math.max(-10, Math.min(10, (x.pct - 50) * 0.3)) }); return o;
 }
@@ -514,5 +521,5 @@ export function tradeStats(L){
     return {n, w, l: n - w, pct: n ? Math.round(w / n * 100) : 0, sum} };
   const by = f => { const o = {}; closed.forEach(x => { (o[f(x)] = o[f(x)] || []).push(x) }); return Object.entries(o).map(([k, v]) => ({k, ...agg(v)})).sort((x, y) => y.n - x.n) };
   return {...agg(closed), open: L.filter(x => x.status === 'OPEN').length, pend: L.filter(x => x.status === 'PENDING').length,
-    exp: L.filter(x => x.res === 'EXPIRED' || x.res === 'CANCEL').length, byPat: by(x => x.k), byType: by(x => x.type)};
+    exp: L.filter(x => x.res === 'EXPIRED' || x.res === 'CANCEL').length, byPat: by(x => x.k), byType: by(x => x.type), byQ: by(x => x.q || '—')};
 }

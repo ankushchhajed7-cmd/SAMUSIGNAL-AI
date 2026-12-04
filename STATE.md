@@ -1,5 +1,14 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.3 — 🧩 PATTERN v1.3.0: hamesha EK trade + asli quality (✅ / ⚠ / ℹ) (4 Dec 2026)
+- User (4 Dec): "NO TRADE ka sawaal nahi — market me hamesha koi pattern chalta hai (HH, LL, W, M, flag); us time ka sahi pattern pakad kar trade".
+  Jaanch (Lab data, XAUUSD / EURUSD 5m–1H): 99.7% candle par koi pattern milta hai; NO TRADE sirf v1.2.0 ke record-filter se aata tha.
+- `pickOne(r, rec)` (pickReal ki jagah): HAMESHA ek FINAL. q `ok` = fit + pass record (sabse zyada R); warna `weak` = fit (na ho to koi bhi) chart
+  jiska record sabse achha (10+ trade, ghaate ka bhi); `norec` = record nahi -> sabse ooncha match; `none` = ek bhi pattern nahi (~0.3%).
+- Final card par quality patti: ✅ PAKKA / ⚠ KAMZOR / ℹ RECORD NAHI + asli record ke number (ghaata ho to saaf "nuksan"). Ulte chart ka NO TRADE hataya, sirf "ulte:" naam.
+- Paper / लिया trade me `q` save; Paper tab me **Quality** table (✅ vs ⚠ ka asli nateeja). Auto Paper sab quality ke liye.
+- Tests pattern 13. Version 1.47.3.
+
 ## v1.47.2 — 🧩 PATTERN v1.2.0: FINAL = asli backtest record (nakli "bharosa" hataya) (4 Dec 2026)
 - User (4 Dec): "scoring nakli na ho, asli data par ho; nahi hai to asli data se milao, phir score". Sach: v1.0–1.1 ka score chart ki banawat naapta tha
   (mere rakhe number), jeet ki sambhavna nahi; "Bharosa" me har saath wale chart ka +4 nakli tha (80 → 92). Dono hataye.

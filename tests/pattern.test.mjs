@@ -114,16 +114,16 @@ test('v1.1.0: sirf EK final — disha ka jod; ulte chart barabar = NO TRADE; pap
   const r2 = analyzeAll(path([...base, [124, 110.5], [128, 112.2]]), {perf: adj});
   assert.equal(r2.best.dir, 'SELL'); assert.notEqual(r2.best.k, 'm');
 });
-test('v1.2.0 pickReal: sirf asli record ok wala FINAL; record nahi / ghaata / ulte = NO TRADE', async () => {
-  const {pickReal} = await import('../src/patternrules.js');
-  const mk = (k, dir) => ({k, dir, score: 80, fit: true, plan: {}});
-  const r = () => { const f = [mk('ch', 'BUY'), mk('sd', 'BUY'), mk('rt', 'SELL')]; return {fit: f, list: f.slice()} };
+test('v1.3.0 pickOne: hamesha EK — pass record = ok, warna sabse achha record = weak, record nahi = norec', async () => {
+  const {pickOne} = await import('../src/patternrules.js');
+  const mk = (k, dir, score = 80, fit = true) => ({k, dir, score, fit, plan: {}});
+  const r = () => { const l = [mk('ch', 'BUY'), mk('sd', 'BUY'), mk('rt', 'SELL'), mk('m', 'SELL', 60, false)]; return {fit: l.filter(x => x.fit), list: l} };
   const rec = {pat: {ch: {n: 500, R: 0.25, ok: true}, sd: {n: 300, R: 0.4, ok: true}, rt: {n: 200, R: -0.1, ok: false}}};
-  let p = pickReal(r(), rec); assert.equal(p.best.k, 'sd'); assert.equal(p.agree[0].k, 'ch'); assert.equal(p.againstL[0].k, 'rt');
-  p = pickReal(r(), null); assert.equal(p.best, null); assert.equal(p.why, 'norec');
-  p = pickReal(r(), {pat: {ch: {n: 20, R: 0.5, ok: false}}}); assert.equal(p.best, null); assert.equal(p.why, 'badrec');
-  p = pickReal(r(), {pat: {ch: {n: 99, R: 0.3, ok: true}, rt: {n: 99, R: 0.28, ok: true}}}); assert.equal(p.best, null); assert.equal(p.why, 'ulte');
-  p = pickReal({fit: [], list: []}, rec); assert.equal(p.why, 'nofit');
+  let p = pickOne(r(), rec); assert.equal(p.best.k, 'sd'); assert.equal(p.q, 'ok'); assert.equal(p.agree[0].k, 'ch'); assert.equal(p.againstL[0].k, 'rt');
+  p = pickOne(r(), {pat: {ch: {n: 50, R: -0.2, ok: false}, rt: {n: 80, R: -0.05, ok: false}, m: {n: 40, R: 0.5, ok: true}}});
+  assert.equal(p.q, 'weak'); assert.equal(p.best.k, 'rt');                 /* fit me sabse achha record (m fit nahi) */
+  p = pickOne(r(), null); assert.equal(p.q, 'norec'); assert.equal(p.best.score, 80);
+  p = pickOne({fit: [], list: []}, rec); assert.equal(p.q, 'none'); assert.equal(p.best, null);
 });
 test('data/pattern-stats.json: Backtest Lab ka record, XAUUSD 15m maujood', async () => {
   const {readFileSync} = await import('node:fs');

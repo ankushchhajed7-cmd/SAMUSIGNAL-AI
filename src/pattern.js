@@ -1,4 +1,4 @@
-/* 🧩 PATTERN page v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
+/* 🧩 PATTERN page v1.3.0 (app v1.47.3: hamesha EK trade + asli quality ✅ / ⚠ / ℹ) · v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
    upar TradingView live chart, neeche ANALYSIS button. Analysis 14 pattern-chart (S/R, HH/HL, M, W, Supply/Demand, Triangle,
    H&S, Channel, Sweep, Retest, Fibo, Flag, Wedge, FVG) se milata hai; jo fit baithe (score >= 70) unke chart lakeer ke saath,
    aur sabse achhe ka trade: MARKET / LIMIT / STOP + Entry, SL, TP.
@@ -7,7 +7,7 @@
 import {LS, keys, series, quotes, feedStatus} from './data.js';
 import {SPECS, PAIRS, fmt, pipUsd} from './symbols.js';
 import {TF_MS} from './engine.js';
-import {PT_VERSION, PATTERNS, patName, analyzeAll, pickReal, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
+import {PT_VERSION, PATTERNS, patName, analyzeAll, pickOne, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -70,7 +70,7 @@ async function run(){
     if(!(px > 0)) px = all[all.length - 1].c;
     const r = analyzeAll(closed, {px, on: S.cfg.on, minScore: S.cfg.min, now});
     const st = await loadStats(), rk = sp.n + '|' + tf;
-    Object.assign(r, pickReal(r, st.rec[rk]), {rk, rd: st.data[sp.n] || null, rAt: st.at || ''});
+    Object.assign(r, pickOne(r, st.rec[rk]), {rk, rd: st.data[sp.n] || null, rAt: st.at || ''});
     S.res = Object.assign(r, {sym, tf, src: got.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData', bars: all.slice(-200), usdU: pipUsd(sym, 0.01) / sp.pip});
     S.step = `✓ ${hm(now)} · ${esc(S.res.src)} · ${closed.length} candle · ${r.best ? '⭐ ' + esc(patName(r.best.k)) + ' (asli record)' : 'NO TRADE'}`;
     if(S.cfg.auto && r.best){ const t = addTrade('paper', r.best, true); if(t) S.step += ' · 🤖 paper me juda' }
@@ -100,7 +100,7 @@ function addTrade(kind, it, silent){
     }
   }
   const T = newTrade({id: (kind === 'real' ? 'R' : 'P') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind, sym: r.sym, name: sp.n, d: sp.d,
-    dir: it.dir, type, k: it.k, score: it.score, entry, sl: it.plan.sl, tp: it.plan.tp, usdU: r.usdU, at: Date.now(), expMin: S.cfg.expMin, tf: r.tf});
+    dir: it.dir, type, k: it.k, score: it.score, q: r.best && r.best.k === it.k ? r.q : '', entry, sl: it.plan.sl, tp: it.plan.tp, usdU: r.usdU, at: Date.now(), expMin: S.cfg.expMin, tf: r.tf});
   S.trades.unshift(T); saveTrades();
   if(!silent) toast(`${kind === 'real' ? '✋ Record' : '📝 Paper'}: ${sp.n} ${it.dir} ${type} @ ${fmt(r.sym, entry)}`);
   return T;
@@ -201,29 +201,28 @@ function anHtml(){
       <div class="note">Live ${fmt(sym, r.px)} · ATR ${r.a.toFixed(sp.d)} · ${esc(r.src)}</div>
       ${old ? '<div class="alert g" style="margin-top:8px">⏱ Ye analysis 15 min se purana hai — trade ke liye dobara ANALYSIS karo.</div>' : ''}</div>`;
   if(b){
-    const P = PATTERNS.find(x => x.k === b.k);
+    const P = PATTERNS.find(x => x.k === b.k), c = b.rec, tfL = TFS.find(x => x[0] === r.tf)[1];
+    const Q = {ok: ['✅ PAKKA — asli record pass', 'var(--up)', 'rgba(47,224,138,0.12)'], weak: ['⚠ KAMZOR — abhi ka sabse achha, par record ghaate / kam ka', 'var(--gold)', 'rgba(232,195,90,0.12)'],
+      norec: ['ℹ RECORD NAHI — is pair / TF ka backtest nahi', '#7cc4f0', 'rgba(124,196,240,0.1)']}[r.q];
+    const sgn = v => (v >= 0 ? '+' : '') + v;
     h += `<div class="pr fit" style="padding:14px">
       <div class="lbl" style="color:var(--gold)">⭐ ABHI KA EK CHART</div>
-      <div class="r1" style="margin-top:4px"><span class="nm" style="font-size:18px">${esc(P.ic)} ${esc(P.n)}</span><span class="sc" style="color:var(--up)">+${b.rec.R}<small>R</small></span></div>
+      <div class="r1" style="margin-top:4px"><span class="nm" style="font-size:18px">${esc(P.ic)} ${esc(P.n)}</span>${c ? `<span class="sc" style="color:${c.R >= 0 ? 'var(--up)' : 'var(--dn)'}">${sgn(c.R)}<small>R</small></span>` : ''}</div>
+      <div style="margin-top:8px;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:800;color:${Q[1]};background:${Q[2]};border:1px solid ${Q[1]}">${Q[0]}</div>
       <div style="text-align:center;margin:10px 0 4px"><div class="big" style="color:${vc(b.dir)};font-size:34px">${b.dir === 'BUY' ? '🟢' : '🔴'} ${esc(otName(b.dir, b.plan.type))}</div>
         <div class="note">${b.plan.type === 'MARKET' ? 'Bhaav abhi entry par hai — seedha market' : b.plan.type === 'LIMIT' ? 'Bhaav wapas entry par aaye tab bharega' : 'Bhaav entry ke paar jaaye tab bharega (breakout)'}</div></div>
       <div class="mini big" data-mini="${esc(b.k)}" data-plan="1"></div>
       ${levels(sym, b, r.usdU)}
       <ul class="why">${b.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
-      <div class="alert g" style="margin-top:8px;line-height:1.6"><b>📊 Asli record</b> — ${esc(sp.n)} ${esc(TFS.find(x => x[0] === r.tf)[1])}, Exness ${r.rd ? esc(r.rd.from) + ' → ' + esc(r.rd.to) + ' (' + r.rd.days + ' din)' : ''}<br>
-        Jab bhi ye chart fit baitha: <b>${b.rec.n} trade · jeet ${b.rec.pct}% · औसत +${b.rec.R}R</b> (har $1 risk par ~$${b.rec.R} fayda, spread ke baad)<br>
-        Pehla 60%: ${b.rec.RA >= 0 ? '+' : ''}${b.rec.RA}R · baad ka 40%: ${b.rec.RB >= 0 ? '+' : ''}${b.rec.RB}R — dono hisson me plus${b.rec.pct < 40 ? '<br>Jeet % kam hai par TP bada (1:' + b.plan.rr + ') — isliye kul fayde me' : ''}</div>
-      <div class="note" style="margin-top:6px">Chart match ${b.score} · ${r.agree.length ? `saath: ${r.agree.map(x => esc(patName(x.k))).join(', ')}` : 'koi aur chart saath nahi'}${r.againstL.length ? ` · ulte: ${r.againstL.map(x => esc(patName(x.k))).join(', ')}` : ''}. Pichhla record hai, aage ki guarantee nahi.</div>
+      ${c ? `<div class="alert g" style="margin-top:8px;line-height:1.6"><b>📊 Asli record</b> — ${esc(sp.n)} ${esc(tfL)}, Exness ${r.rd ? esc(r.rd.from) + ' → ' + esc(r.rd.to) + ' (' + r.rd.days + ' din)' : ''}<br>
+        Jab bhi ye chart fit baitha: <b>${c.n} trade · jeet ${c.pct}% · औसत ${sgn(c.R)}R</b> (har $1 risk par ${c.R >= 0 ? '~$' + c.R + ' fayda' : '~$' + Math.abs(c.R) + ' nuksan'}, spread ke baad)<br>
+        Pehla 60%: ${sgn(c.RA)}R · baad ka 40%: ${sgn(c.RB)}R${r.q === 'ok' && c.pct < 40 ? '<br>Jeet % kam hai par TP bada (1:' + b.plan.rr + ') — isliye kul fayde me' : ''}${r.q === 'weak' ? '<br>Abhi koi pass wala chart nahi — ye unme sabse achha hai. Lot chhota rakho ya paper par parkho.' : ''}</div>`
+        : '<div class="note" style="margin-top:8px">Is pair / TF ka Backtest Lab record nahi — sirf chart match se chuna. Paper par parkho.</div>'}
+      <div class="note" style="margin-top:6px">Chart match ${b.score}${b.fit ? '' : ' (fit se kam)'} · ${r.agree.length ? `saath: ${r.agree.map(x => esc(patName(x.k))).join(', ')}` : 'koi aur fit chart saath nahi'}${r.againstL.length ? ` · ulte: ${r.againstL.map(x => esc(patName(x.k))).join(', ')}` : ''}. Pichhla record hai, aage ki guarantee nahi.</div>
       ${tradeBtns(b.k, old)}</div>`;
   }else{
-    const fl = r.fit.map(x => `<div class="row"><span>${esc(patName(x.k))} <b style="color:${vc(x.dir)}">${x.dir}</b></span><span class="l2">${x.rec ? recTxt(x.rec) + (x.rec.ok ? ' ✓' : ' ✗') : 'record nahi'}</span></div>`).join('');
-    const msg = r.why === 'ulte' ? 'Asli record wale chart aapas me ulte (BUY aur SELL dono) — saaf hone tak ruko.'
-      : r.why === 'norec' ? `${esc(sp.n)} ${esc(TFS.find(x => x[0] === r.tf)[1])} ka Backtest Lab record nahi — bina record ke trade nahi.`
-      : r.why === 'nofit' ? `Koi chart ${r.minScore} tak fit nahi baitha. Thodi der baad dobara ANALYSIS.`
-      : 'Chart fit to baithe, par inka pichhla asli record ghaate ka / kam trade ka hai — isliye trade nahi.';
-    h += `<div class="card" style="text-align:center;border-color:var(--gold)"><div class="big" style="color:var(--gold)">⏸ NO TRADE</div>
-      <div class="note" style="margin-top:6px">${msg}</div>${fl ? `<div style="text-align:left;margin-top:8px">${fl}</div>` : ''}
-      <div class="note" style="margin-top:6px">Trade sirf us chart par jiska record: 30+ trade, औसत R ≥ 0.10, aur pehle / baad dono hisson me plus.</div></div>`;
+    h += `<div class="card" style="text-align:center;border-color:var(--gold)"><div class="big" style="color:var(--gold)">… pattern nahi bana</div>
+      <div class="note" style="margin-top:6px">Is candle par koi pattern saaf nahi (bahut kam hota hai) — agli candle par dobara ANALYSIS.</div></div>`;
   }
   h += restCharts(r);
   return h;
@@ -236,7 +235,7 @@ function listHtml(kind){
     const R = RES[T.status] || [T.status, 'var(--mu)'], lp = T.done ? T.pl : livePl(T, S.live[T.sym]);
     return `<div class="pr" style="margin-bottom:8px"><div class="r1"><b style="color:${vc(T.dir)}">${T.dir} ${esc(T.type)}</b> <span>${esc(T.name)}</span>
         <span style="flex:1"></span><b style="color:${R[1]}">${R[0]}</b></div>
-      <div class="note">${esc(patName(T.k))}${T.score ? ' · score ' + T.score : ''}${T.tf ? ' · ' + esc((TFS.find(x => x[0] === T.tf) || [0, T.tf])[1]) : ''} · ${DT(T.at)}${T.coarse ? ' · ⚠ kuch hissa 5-min se' : ''}</div>
+      <div class="note">${T.q === 'ok' ? '✅ ' : T.q === 'weak' ? '⚠ ' : T.q === 'norec' ? 'ℹ ' : ''}${esc(patName(T.k))}${T.score ? ' · score ' + T.score : ''}${T.tf ? ' · ' + esc((TFS.find(x => x[0] === T.tf) || [0, T.tf])[1]) : ''} · ${DT(T.at)}${T.coarse ? ' · ⚠ kuch hissa 5-min se' : ''}</div>
       <div class="lv"><div class="e">Entry<b class="mono">${(+T.entry).toFixed(T.d)}</b></div><div class="s">SL<b class="mono">${(+T.sl).toFixed(T.d)}</b></div><div class="t">TP<b class="mono">${(+T.tp).toFixed(T.d)}</b></div></div>
       <div class="row" style="border:0;padding-bottom:0"><span class="l2">${T.fillT && T.status !== 'PENDING' ? 'bhara ' + hm(T.fillT) : 'abhi bhara nahi'}${T.endT ? ' · band ' + DT(T.endT) : ''}${T.mae ? ' · sabse ulta ' + usd(T.mae) : ''}</span>
         <b style="color:${lp >= 0 ? 'var(--up)' : 'var(--dn)'}">${T.status === 'PENDING' || T.res === 'EXPIRED' || T.res === 'CANCEL' ? '' : usd(lp)}</b></div>
@@ -248,6 +247,8 @@ function listHtml(kind){
     ${S.note ? `<div class="alert g" style="margin-top:8px">${esc(S.note)}</div>` : ''}</div>
     ${st.byPat.length ? `<div class="card"><h3>🧩 Kaunsa pattern kitna sahi</h3><table class="mono"><tr><th>Pattern</th><th>Trade</th><th>Jeet</th><th>Net $</th></tr>
       ${st.byPat.map(x => `<tr><td>${esc(patName(x.k))}</td><td>${x.n}</td><td style="color:${x.pct >= 50 ? 'var(--up)' : 'var(--dn)'}">${x.pct}%</td><td>${usd(x.sum)}</td></tr>`).join('')}</table>
+      <div class="note" style="margin:10px 0 4px">Quality (FINAL ke samay)</div><table class="mono"><tr><th>Quality</th><th>Trade</th><th>Jeet</th><th>Net $</th></tr>
+      ${st.byQ.map(x => `<tr><td>${x.k === 'ok' ? '✅ pakka' : x.k === 'weak' ? '⚠ kamzor' : x.k === 'norec' ? 'ℹ record nahi' : '—'}</td><td>${x.n}</td><td>${x.pct}%</td><td>${usd(x.sum)}</td></tr>`).join('')}</table>
       <div class="note" style="margin:10px 0 4px">Order type</div><table class="mono"><tr><th>Type</th><th>Trade</th><th>Jeet</th><th>Net $</th></tr>
       ${st.byType.map(x => `<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.pct}%</td><td>${usd(x.sum)}</td></tr>`).join('')}</table></div>` : ''}
     <div class="card">${L.length ? L.slice(0, 60).map(row).join('') : `<div class="empty">${real ? 'Abhi koi record nahi. Analysis ke baad "✋ मैंने ट्रेड लिया" dabao.' : 'Abhi koi paper trade nahi. Analysis ke baad "📝 Paper trade" dabao (ya Setting me Auto Paper ON).'}</div>`}</div></div>`;
