@@ -348,10 +348,13 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
       <span class="lbl">Strategy</span>
       <div class="panel prose">
         <p>Har side (BUY aur SELL) ki alag basket. BUY STOP market se $0.80 upar lagta hai aur girte gold ke saath neeche khiskta hai. Gold $0.80 palte to trade lagta hai.</p>
-        <p>Agla level pichhle trade se kam se kam $0.80 door. Lot jodi me (EA v1.15): 0.01, 0.01, 0.02, 0.02, 0.03, 0.03 … (har lot 2 baar). Side ka profit $30 hote hi us side ke sab trade band.</p>
-        <p>App mode: START dabane par window (30/60/90 min) khulti hai. Window me hi nayi basket khulti hai, max 2 TP ke baad band. Window khatam / TP poore / SAFE EXIT ke baad BUY + SELL ka kul profit $5+ hote hi sab band; loss me kabhi nahi, kul $5 aane tak basket chalti rehti hai.</p>
+        <p>Agla level pichhle trade se kam se kam $0.80 door — tez market me zyada door (EA v1.16: 0.3 × pichhle 5 min ka range, jaise 5 min me $6 hila to $1.80). Lot jodi me: 0.01, 0.01, 0.02, 0.02, 0.03, 0.03 … (har lot 2 baar).</p>
+        <p>TP chhota hota jaata hai (v1.16): side me 1–2 trade → $30 profit par band, 3–5 trade → $10, 6+ trade → $2 (gehri basket jaldi bahar).</p>
+        <p>Reducer (v1.16): side me 4 ya zyada trade ho aur sabse naya trade (profit me) + sabse ghate wala trade milkar +$1 ya zyada ho → dono band. Jaise naya +$6, purana −$4.50 = +$1.50 → dono band, basket chhoti.</p>
+        <p>App mode: START dabane par window (default 60 min, 1 TP) khulti hai. Window me hi nayi basket khulti hai, TP poore hote hi band. Window khatam / TP poore / SAFE EXIT ke baad BUY + SELL ka kul profit $5+ hote hi sab band; loss me kabhi nahi, kul $5 aane tak basket chalti rehti hai.</p>
         <p>Shaant market check: pichhle 30 min me gold $5 se zyada hila ho to EA nayi basket nahi kholta.</p>
-        <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: pichhle 30 min me gold $7 ya zyada hila ho to START hi nahi hota; BUY + SELL ka kul loss −$1000 par sab band; raat 12–7 START band.</p>
+        <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: pichhle 30 min me gold $7 ya zyada hila ho to START hi nahi hota; BUY + SELL ka kul loss −$1500 par sab band (v1.16); raat 12–7 START band.</p>
+        <p class="muted">Backtest (EA v1.16, 100 din, 10 run): net +7,898 (pehle +4,322), sabse bada DD −1,499 (pehle −2,304), bada loss 0, recovery ~3 din. Pehle demo par 1–2 hafte chalao.</p>
         <p class="muted">News: high-impact USD news se 30 min pehle aur 30 min baad nayi basket nahi.</p>
       </div>
     </div>
@@ -528,6 +531,14 @@ var SGK = (function () {
   // v1.7.0 (user, 4 Dec): 30 min range $7+ par START band (EA v1.15 StartRangeMax bhi). 4 Dec 07:55 ka GREEN START $13.8 range par
   // laga aur basket L10 gayi. Backtest 73 din (GREEN START): range < $7 ki shart se −$1000 loss 5 / 9 -> 1 / 1 (jodi lot ke saath).
   L.START_R30 = 7;
+  // v1.8.0 (EA v1.16 MEL): side TP trade ginti se — 1–2 $30, 3–5 $10, 6+ $2 (status.sg.tp = [base, midFrom, mid, deepFrom, deep])
+  L.sideTP = function (st, n) {
+    var t = st && st.sg && st.sg.tp, base = (st && st.tp) || 30;
+    if (!t || t.length < 5) return base;
+    if (t[3] > 0 && n >= t[3]) return t[4];
+    if (t[1] > 0 && n >= t[1]) return t[2];
+    return t[0] || base;
+  };
   L.nightIST = function (sec) { var m = L.istMin(sec); return L.NIGHT_FROM < L.NIGHT_TO ? (m >= L.NIGHT_FROM && m < L.NIGHT_TO) : (m >= L.NIGHT_FROM || m < L.NIGHT_TO); };
   // khidki ke pehle bhaav se sabse door gaya (ek disha ki chaal)
   L.moveIn = function (x) {
@@ -734,15 +745,16 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.7.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot
+var APP_VERSION = '1.8.0';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP)
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 
 // ---------- config ----------
-var DEF = { repo: 'ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND', branch: 'live', poll: 15, blink: true, sound: true, vib: true, notify: false, win: 60, maxTP: 2 };
+var DEF = { repo: 'ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND', branch: 'live', poll: 15, blink: true, sound: true, vib: true, notify: false, win: 60, maxTP: 1, mel: 1 };   // v1.8.0: 60 min / 1 TP
 var cfg = Object.assign({}, DEF);
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('sgkc_cfg') || '{}')); } catch (e) {}
+if (cfg.mel !== 1) { cfg.win = 60; cfg.maxTP = 1; cfg.mel = 1; try { localStorage.setItem('sgkc_cfg', JSON.stringify(cfg)); } catch (e) {} }   // v1.8.0: MEL default ek baar
 function saveCfg() { try { localStorage.setItem('sgkc_cfg', JSON.stringify(cfg)); } catch (e) {} }
 var token = null;
 var S = { status: null, control: null, news: null, hist: null, ok: false, err: '', lastOk: 0, pending: null, alerts: {} };
@@ -1234,8 +1246,8 @@ function render() {
     var td = st.today || {};
     $('today').textContent = L.money(td.pl || 0, true); $('today').className = 'num ' + ((td.pl || 0) >= 0 ? 'g' : 'r');
     $('todayc').textContent = (td.cyc || 0) + ' baskets · sabse bura ' + L.money(td.worst || 0);
-    side('b', st.buy, st.tp || 30, st.deep && st.deep.buy);
-    side('s', st.sell, st.tp || 30, st.deep && st.deep.sell);
+    side('b', st.buy, L.sideTP(st, st.buy ? st.buy.n : 0), st.deep && st.deep.buy);     // v1.8.0: TP chhota
+    side('s', st.sell, L.sideTP(st, st.sell ? st.sell.n : 0), st.deep && st.deep.sell);
   }
   // EA jud gaya?
   if (S.pairAt && st && st.t * 1000 > S.pairAt) { S.pairAt = null; addLog('EA jud gaya ✓', 'g'); $('pairState').innerHTML = '<span class="g">EA jud gaya ✓</span>'; beep(1180, 200); vib([80, 60, 80]); toast('EA jud gaya ✓'); }
@@ -1342,7 +1354,8 @@ function renderTrades(st) {
     ['Shaant check', st.calm ? ('30 min range $' + (+st.calm.r30).toFixed(1) + ' / seema $' + st.calm.lim + ' · ' + (st.calm.ok ? '<span class="g">theek</span>' : '<span class="a">ruka</span>')) : '—'],
     ['News', esc(st.news && st.news.text || '—')],
     ['Spread', '$' + (+st.sp || 0).toFixed(2)],
-    ['Basket TP', L.money(st.tp || 30)],
+    ['Basket TP', st.sg && st.sg.tp ? (L.money(st.sg.tp[0]) + ' · ' + st.sg.tp[1] + '+ trade ' + L.money(st.sg.tp[2]) + ' · ' + st.sg.tp[3] + '+ trade ' + L.money(st.sg.tp[4])) : L.money(st.tp || 30)],
+    ['Reducer', st.sg ? (st.sg.red ? (st.sg.red + '+ trade · jod ≥ ' + L.money(st.sg.redMin) + ' · ' + (st.sg.redN || 0) + ' baar') : 'band') + ' · gap $' + (+st.sg.gap || 0).toFixed(2) : '— (EA v1.16 lagao)'],
     ['Aakhri command', st.lastCmd ? esc((st.lastCmd.cmd || '') + ' → ' + (st.lastCmd.res || '')) : '—'],
     ['Server', esc((st.srv || '') + ' · ' + (st.acc || ''))]
   ];

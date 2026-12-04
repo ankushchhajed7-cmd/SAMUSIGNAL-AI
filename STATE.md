@@ -3,6 +3,13 @@
 
 
 
+## v1.46.6 — 🥇 GOLD: EA v1.16 MEL / Smart Grid (GK app v1.8.0) (4 Dec 2026)
+- User (4 Dec): "Final, मेल वाली स्ट्रैटेजी बना दो" — strategy lab ki Strategy 1 + 3 ka mel.
+- EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.16.mq5` (PR #300): reducer (side 4+ trade → naya + sabse ghata jod ≥ $1 par dono band),
+  chaal wala gap (max $0.80, 0.3 × 5 min range), TP chhota ($30 / 3+ trade $10 / 6+ trade $2), chart START 60 min / 1 TP, loss hadd $1500.
+- App: default `cfg` 60 min / 1 TP (`mel: 1` — purani saved setting ek baar badli), `L.sideTP(st, n)` (status.sg.tp) se side bar ka TP,
+  info table me TP tier + Reducer + gap, strategy text MEL + backtest.
+- Backtest 100 din, 10 run median: net +7,898 (v1.15 +4,322), DD max −1,499 (−2,304), bada loss 0 (2.1), recovery 3.3 din (25).
 ## v1.46.5 — 🥇 GOLD: 30 min range $7+ par START band + EA v1.15 jodi lot (GK app v1.7.0) (4 Dec 2026)
 - User (4 Dec): "TRADE LO ke baad turant market ulta, basket gehri" — 07:55 IST GREEN 20 START (range $13.8, halka trend ↓) → L10, dd −$521.
 - App: `L.START_R30 = 7` → verdict sidha RED "30 min me $X hila — $7 se neeche aane do"; START button + `send()` rokte
