@@ -42,11 +42,12 @@ header.top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe
 nav.bar.gk6{grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,4fr) minmax(0,2fr) minmax(0,2fr) minmax(0,2fr);padding-left:4px;padding-right:4px}
 nav.bar.gk6 a{font-size:9.5px;white-space:nowrap}
 /* v1.46.2: teeno bade button (GOLD KILLER · BUY YA SELL · COPY) — alag-alag rang, dark theme me mirror finish */
-#gkBtn,#dcBtn,#cpBtn{position:relative;overflow:hidden;color:#0d0d10}
-#gkBtn::after,#dcBtn::after,#cpBtn::after{content:"";position:absolute;left:0;right:0;top:0;height:46%;border-radius:14px 14px 60% 60%/14px 14px 12px 12px;background:linear-gradient(180deg,rgba(255,255,255,0.55),rgba(255,255,255,0.05));pointer-events:none}
+#gkBtn,#dcBtn,#cpBtn,#ptBtn{position:relative;overflow:hidden;color:#0d0d10}
+#gkBtn::after,#dcBtn::after,#cpBtn::after,#ptBtn::after{content:"";position:absolute;left:0;right:0;top:0;height:46%;border-radius:14px 14px 60% 60%/14px 14px 12px 12px;background:linear-gradient(180deg,rgba(255,255,255,0.55),rgba(255,255,255,0.05));pointer-events:none}
 #gkBtn{background:linear-gradient(120deg,#ffd86b 0%,#ffb800 40%,#fff1b8 58%,#ffb800 100%);box-shadow:0 0 16px rgba(255,184,0,0.5),inset 0 0 0 1px rgba(255,241,184,0.7)}
 #dcBtn{background:linear-gradient(120deg,#9ff3dc 0%,#19c9a0 40%,#d9fff3 58%,#2ed8a8 100%);box-shadow:0 0 16px rgba(46,216,168,0.5),inset 0 0 0 1px rgba(217,255,243,0.7)}
 #cpBtn{background:linear-gradient(120deg,#e0c8ff 0%,#9b6cf0 40%,#f1e6ff 58%,#c09bff 100%);box-shadow:0 0 16px rgba(155,108,240,0.5),inset 0 0 0 1px rgba(241,230,255,0.7)}
+#ptBtn{background:linear-gradient(120deg,#bfe4ff 0%,#3a9bf0 40%,#e6f4ff 58%,#5fb2ff 100%);box-shadow:0 0 16px rgba(58,155,240,0.5),inset 0 0 0 1px rgba(230,244,255,0.7)}
 #gkWrap{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(480px,100%);bottom:var(--gkNav,72px);z-index:15;background:#030303;display:flex;flex-direction:column}
 #gkWrap iframe{display:block;width:100%;flex:1;min-height:0;border:0;background:#030303}
 /* v1.44.1: GOLD page par upar BACK patti */
@@ -188,6 +189,8 @@ nav.bar .fab b.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:r
 <button id="dcBtn" class="dcBtn" onclick="location.href='decide.html'">🎯 BUY YA SELL? · 5 AI AGENT</button>
 <!-- v1.42.0: 🔁 COPY TRADING — master -> kai slave, VPS Copy Manager khud MT5 banata hai -->
 <button id="cpBtn" class="dcBtn" onclick="location.href='copy.html'">🔁 COPY TRADING · MASTER → SLAVES</button>
+<!-- v1.47.0: 🧩 PATTERN — live chart + 14 pattern chart analysis + paper / liya -->
+<button id="ptBtn" class="dcBtn" onclick="location.href='pattern.html'">🧩 PATTERN · 14 CHART ANALYSIS</button>
 <section style="display:flex;justify-content:space-between;align-items:flex-end;padding:8px 18px 0">
 <button id="pairBtn" style="background:none;border:0;color:inherit;padding:0;text-align:left"><div style="font-size:24px;font-weight:800;display:flex;align-items:center;gap:6px"><span id="hPair">EURUSD</span><span id="icDown"></span></div><div style="font-size:12px;color:var(--mu)" id="hTitle"></div></button>
 <div style="text-align:right"><div style="font-size:26px;font-weight:800" class="mono" id="hPx">—</div><div style="font-size:12px;font-weight:700" id="hChg"></div></div></section>

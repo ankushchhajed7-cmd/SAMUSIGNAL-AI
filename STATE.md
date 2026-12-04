@@ -1,5 +1,21 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.0 — 🧩 PATTERN page: live chart + 14 pattern chart + Paper / लिया (PATTERN v1.0.0) (4 Dec 2026)
+- User (4 Dec): "upar TradingView ka live chart, neeche ANALYSIS button; analysis ke baad 14 chart me jo fit baithe wo highlight ho, usi par paper trade.
+  Trade MARKET / LIMIT / STOP — jo pattern fit ho uske niyam se SL / TP. ✋ मैंने ट्रेड लिया + MT5 button abhi block (kuch din paper ke baad MT5 tay karenge)".
+- Naya page `pattern.html` + `src/pattern.js` (UI) + `src/patternrules.js` (pure logic) + `tests/pattern.test.mjs` (10 test). Home par 🧩 PATTERN button (neela, #ptBtn).
+- 14 pattern: S/R range, HH/HL structure, M, W, Supply/Demand, Triangle, Head & Shoulders, Channel, Liquidity Sweep, Break & Retest, Fibo 50–61.8, Flag, Wedge, FVG.
+  Har pattern score 0–100; >= 70 (Setting: 60–80) = FIT (sunehri chamak). Sabse ooncha = ⭐ FINAL; 2+ fit ek disha = STRONG; koi fit nahi = ⏸ NO TRADE.
+- Order type (`orderPlan`): bhaav entry ke 0.25 ATR paas = MARKET; pullback wale (S/R, HH/HL, Zone, Channel, Sweep, Retest, Fib, FVG) = LIMIT;
+  breakout wale (M, W, H&S, Triangle, Flag, Wedge) toote nahi = STOP, toote 0.6 ATR tak = MARKET, aage = LIMIT retest. RR < 0.8 = nahi.
+- Data: MT5 feed (Exness) → TwelveData; sirf BAND candles + live bhaav. TradingView chart sirf dikhane ke liye (Setting: OANDA / FOREXCOM / PEPPERSTONE).
+- 📝 Paper + ✋ लिया: 1-min candles se PENDING → bhara → TP / SL (ek candle me dono = SL), pending validity 4 ghante (Setting), 24 ghante = TIME.
+  Pattern-wise + order-type-wise jeet % / net $ (0.01 lot). Auto Paper (default ON): har ANALYSIS ka FINAL apne aap paper me.
+- 🔒 MT5 button sirf toast — order nahi jaata. Analysis 15 min tak hi trade layak.
+- localStorage: `sai_pt_cfg`, `sai_pt_trades`, `sai_pt_sym`, `sai_pt_tf`. Version: app.js, sw.js, package.json 1.47.0; sw SHELL me pattern files.
+- Baaki: kuch din paper ke baad MT5 ka tareeka (lot, kaunse pattern, kaunsa order type); pattern score kitna sahi — byPat table se.
+
+
 
 
 
