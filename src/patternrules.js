@@ -4,7 +4,7 @@
    Naya pattern jodna = DETECT me ek function + PATTERNS me ek line. */
 import {ema, atr} from './engine.js';
 
-export const PT_VERSION = '1.0.0';
+export const PT_VERSION = '1.1.0';
 export const MIN_SCORE = 70;
 export const PATTERNS = [
   {k: 'sr', ic: '📏', n: 'Support / Resistance', s: 'range ke kinare'},
@@ -414,7 +414,7 @@ D.fvg = ({b, n, a, px}) => {
 export const DETECT = D;
 
 /* ---------- poora analysis ---------- */
-export function analyzeAll(b, {px, on = {}, minScore = MIN_SCORE, now = Date.now()} = {}){
+export function analyzeAll(b, {px, on = {}, minScore = MIN_SCORE, now = Date.now(), perf = {}} = {}){
   if(!b || b.length < 100) throw new Error('Kam se kam 100 candles chahiye');
   const n = b.length, a = atr(b, 14); px = px > 0 ? px : b[n - 1].c;
   const ctx = {b, n, a, px, sw: swings(b, 3)};
@@ -431,9 +431,16 @@ export function analyzeAll(b, {px, on = {}, minScore = MIN_SCORE, now = Date.now
     list.push({k: P.k, dir: r.dir, score, why: r.why, plan, kind: r.lv.kind, draw: r.draw || {}, fit: score >= minScore});
   }
   list.sort((x, y) => y.score - x.score);
-  const fit = list.filter(x => x.fit), best = fit[0] || null;
-  const same = best ? fit.filter(x => x.dir === best.dir).length : 0;
-  return {at: now, px, a, n, tr: ctx.tr, list, fit, miss, best, strong: same >= 2, against: best ? fit.filter(x => x.dir !== best.dir).length : 0, minScore};
+  /* v1.1.0: user — "3-4 chart = confusion, sirf EK sabse pakka chart". Disha = fit chart ke score ka jod (BUY vs SELL);
+     ulti disha ka jod 90% ya zyada = NO TRADE (chart aapas me ulte). Us disha me sabse ooncha (score + paper record ka asar) = FINAL. */
+  const fit = list.filter(x => x.fit), sum = d => fit.filter(x => x.dir === d).reduce((p, x) => p + x.score, 0);
+  const bS = sum('BUY'), sS = sum('SELL'), dir = bS >= sS ? 'BUY' : 'SELL', same = Math.max(bS, sS), opp = Math.min(bS, sS);
+  const conflict = fit.length > 0 && opp >= 0.9 * same;
+  const rank = x => x.score + clamp(+perf[x.k] || 0, -10, 10);
+  const best = fit.length && !conflict ? fit.filter(x => x.dir === dir).sort((x, y) => rank(y) - rank(x))[0] : null;
+  const agree = best ? fit.filter(x => x.dir === dir && x.k !== best.k) : [], against = best ? fit.filter(x => x.dir !== dir) : [];
+  const conf = best ? Math.round(clamp(best.score + 4 * agree.length - 8 * against.length, 0, 97)) : 0;
+  return {at: now, px, a, n, tr: ctx.tr, list, fit, miss, best, conf, agree, againstL: against, conflict, strong: agree.length >= 1, against: against.length, minScore};
 }
 
 /* ---------- 📝 paper / ✋ liya — har trade candles se aage chalta ----------
@@ -480,6 +487,9 @@ export function manualClose(T, px, now = Date.now()){
   if(T.done) return T;
   if(T.status === 'PENDING'){ T.done = true; T.status = T.res = 'CANCEL'; T.endT = now; return T }
   close(T, px, 'MANUAL', now); return T;
+}
+export function perfAdj(L, minN = 10){
+  const o = {}; tradeStats(L).byPat.forEach(x => { if(x.n >= minN) o[x.k] = Math.max(-10, Math.min(10, (x.pct - 50) * 0.3)) }); return o;
 }
 export const livePl = (T, px) => T.status === 'OPEN' && px > 0 ? +plOf(T, px).toFixed(2) : 0;
 /* hisaab: band trade (TP / SL / TIME / MANUAL) — pattern-wise aur order-type-wise bhi */

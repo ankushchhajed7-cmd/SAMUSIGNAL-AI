@@ -102,3 +102,15 @@ test('Paper: LIMIT fill phir TP; STOP fill phir SL; ek candle me dono = SL; pend
   assert.equal(st.n, 4); assert.equal(st.w, 2); assert.equal(st.exp, 1);
   assert.equal(st.byPat.find(x => x.k === 'sr').n, 2);
 });
+test('v1.1.0: sirf EK final — disha ka jod; ulte chart barabar = NO TRADE; paper record ka asar', async () => {
+  const {perfAdj} = await import('../src/patternrules.js');
+  const base = [[0, 100], [60, 110], [70, 103], [80, 110], [95, 120], [105, 112], [115, 119.8]];
+  const r = analyzeAll(path([...base, [124, 110.5], [128, 112.2]]));
+  assert.equal(r.best.dir, 'SELL'); assert.ok(r.conf >= r.best.score);
+  assert.ok(r.agree.every(x => x.dir === 'SELL' && x.k !== r.best.k));
+  /* record: M ka paper kharab (10 me 1 jeet) -> rank kam, koi aur SELL chart upar aa sakta hai */
+  const bad = Array.from({length: 10}, (_, i) => ({k: 'm', res: i ? 'SL' : 'TP', pl: i ? -1 : 1}));
+  const adj = perfAdj(bad); assert.ok(adj.m < 0);
+  const r2 = analyzeAll(path([...base, [124, 110.5], [128, 112.2]]), {perf: adj});
+  assert.equal(r2.best.dir, 'SELL'); assert.notEqual(r2.best.k, 'm');
+});

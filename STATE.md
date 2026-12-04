@@ -1,5 +1,14 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.1 — 🧩 PATTERN v1.1.0: sirf EK final chart, sabse upar (4 Dec 2026)
+- User (4 Dec, live dekh kar): "3-4 signal, sabka SL TP alag — confusion. Ek hi perfect chart, sabse zyada sambhavna wala; wahi shuru me, baaki neeche".
+- `analyzeAll`: disha = fit chart ke score ka jod (BUY vs SELL); ulti disha ka jod >= 90% = ⏸ NO TRADE (chart aapas me ulte).
+  Us disha me sabse ooncha = ⭐ FINAL; rank me paper record ka asar (`perfAdj`: 10+ band trade wale pattern ko (jeet% − 50) × 0.3, ±10).
+  Bharosa = score + 4 × saath wale chart − 8 × ulte (max 97) — score hai, guarantee nahi.
+- UI: ⭐ ABHI KA EK CHART sabse upar (bada chart 320px, Entry / SL / TP lines, order type, Paper / लिया / 🔒 MT5).
+  Baaki 13 neeche score kram me, sirf dekhne ke liye — bina SL / TP lines, bina button.
+- Tests: pattern.test.mjs 11. Version app.js / sw.js / package.json 1.47.1.
+
 ## v1.47.0 — 🧩 PATTERN page: live chart + 14 pattern chart + Paper / लिया (PATTERN v1.0.0) (4 Dec 2026)
 - User (4 Dec): "upar TradingView ka live chart, neeche ANALYSIS button; analysis ke baad 14 chart me jo fit baithe wo highlight ho, usi par paper trade.
   Trade MARKET / LIMIT / STOP — jo pattern fit ho uske niyam se SL / TP. ✋ मैंने ट्रेड लिया + MT5 button abhi block (kuch din paper ke baad MT5 tay karenge)".

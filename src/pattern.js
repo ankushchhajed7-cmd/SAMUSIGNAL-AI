@@ -1,4 +1,4 @@
-/* 🧩 PATTERN page v1.0.0 (app v1.47.0) — user 4 Dec 2026:
+/* 🧩 PATTERN page v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
    upar TradingView live chart, neeche ANALYSIS button. Analysis 14 pattern-chart (S/R, HH/HL, M, W, Supply/Demand, Triangle,
    H&S, Channel, Sweep, Retest, Fibo, Flag, Wedge, FVG) se milata hai; jo fit baithe (score >= 70) unke chart lakeer ke saath,
    aur sabse achhe ka trade: MARKET / LIMIT / STOP + Entry, SL, TP.
@@ -7,7 +7,7 @@
 import {LS, keys, series, quotes, feedStatus} from './data.js';
 import {SPECS, PAIRS, fmt, pipUsd} from './symbols.js';
 import {TF_MS} from './engine.js';
-import {PT_VERSION, PATTERNS, patName, analyzeAll, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
+import {PT_VERSION, PATTERNS, patName, analyzeAll, perfAdj, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -59,9 +59,9 @@ async function run(){
     S.step = '<span class="spin">◐</span> 14 chart se mila rahe hain…'; render();
     let px = 0; try{ const q = (await quotes(s, [sym], true))[sym]; if(q && q.p > 0){ px = q.p; S.live[sym] = q.p } }catch(e){}
     if(!(px > 0)) px = all[all.length - 1].c;
-    const r = analyzeAll(closed, {px, on: S.cfg.on, minScore: S.cfg.min, now});
+    const r = analyzeAll(closed, {px, on: S.cfg.on, minScore: S.cfg.min, now, perf: perfAdj(S.trades.filter(x => x.kind === 'paper'))});
     S.res = Object.assign(r, {sym, tf, src: got.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData', bars: all.slice(-200), usdU: pipUsd(sym, 0.01) / sp.pip});
-    S.step = `✓ ${hm(now)} · ${esc(S.res.src)} · ${closed.length} candle · ${r.fit.length} chart fit`;
+    S.step = `✓ ${hm(now)} · ${esc(S.res.src)} · ${closed.length} candle · ${r.best ? '⭐ ' + esc(patName(r.best.k)) : 'NO TRADE'}`;
     if(S.cfg.auto && r.best){ const t = addTrade('paper', r.best, true); if(t) S.step += ' · 🤖 paper me juda' }
   }catch(e){
     S.step = `<span style="color:var(--dn)">❌ ${esc(e.message || String(e))}</span>`;
@@ -124,6 +124,7 @@ function closeTrade(id){
 /* ---------- chhote chart (Lightweight Charts) ---------- */
 const toS = t => Math.floor(t / 1000) + 19800;          /* IST me time axis */
 function drawMini(el, it){
+  const withPlan = el && el.dataset.plan === '1';
   if(!window.LightweightCharts || !el) return;
   const r = S.res, bars = r.bars, d = (it && it.draw) || {};
   const times = [...(d.segs || []).flatMap(x => [x.t1]), ...(d.marks || []).map(x => x.t)].filter(Boolean);
@@ -145,7 +146,7 @@ function drawMini(el, it){
     ls.setData([{time: toS(t1), value: p1}, {time: toS(t2), value: p2}]);
   });
   (d.lines || []).forEach(x => cs.createPriceLine({price: x.p, color: COL[x.c] || COL.mu, lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: x.t || ''}));
-  if(it && it.fit){ const P = it.plan;
+  if(it && withPlan){ const P = it.plan;
   cs.createPriceLine({price: P.entry, color: COL.gold, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: P.type});
   cs.createPriceLine({price: P.sl, color: COL.dn, lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: 'SL'});
   cs.createPriceLine({price: P.tp, color: COL.up, lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: 'TP'}) }
@@ -167,59 +168,49 @@ function tradeBtns(k, old){
     <button class="btn blue" data-real="${esc(k)}" ${old ? 'disabled' : ''}>✋ मैंने ट्रेड लिया</button></div>
     <button class="btn lock" data-mt5="1" style="width:100%;margin-top:8px">🔒 MT5 पे लगाओ — अभी बंद (पहले paper test)</button>`;
 }
-/* v1.0.0: user — "14 chart dikhen, jo fit ho wo highlight, usi par paper trade" — har pattern ka apna dabba, hamesha isi kram me */
-function board(r){
-  const fitN = r ? r.fit.length : 0;
-  let h = `<div class="card" style="padding:12px"><h3 style="margin:0">🧩 14 CHART ${r ? `· <span style="color:var(--up)">${fitN} FIT</span>` : ''}</h3>
-    ${r && fitN ? `<div class="chips" style="padding:8px 0 0">${r.fit.map(x => `<a class="pill ok" href="#pc-${x.k}" style="text-decoration:none">${esc(PATTERNS.find(p => p.k === x.k).ic)} ${esc(patName(x.k))} ${x.score}%</a>`).join('')}</div>` : ''}</div>`;
-  PATTERNS.forEach((P, i) => {
-    const it = r ? r.list.find(x => x.k === P.k) : null, ms = r ? r.miss.find(x => x.k === P.k) : null, fit = !!(it && it.fit), b = r && r.best;
-    const head = `<div class="r1"><span class="note" style="width:18px">${i + 1}</span><span class="nm">${esc(P.ic)} ${esc(P.n)}</span>`;
-    if(!r){ h += `<div class="pr dim" id="pc-${P.k}">${head}<span class="note">${esc(P.s)}</span></div><div class="note" style="margin-top:6px">ANALYSIS के बाद यहाँ chart बनेगा</div></div>`; return }
-    if(fit){
-      const sc = it.score, isBest = b && b.k === P.k;
-      h += `<div class="pr fit" id="pc-${P.k}">${head}<span class="fitb">✅ FIT</span><span class="sc">${sc}<small>%</small></span></div>
-        <div style="margin-top:6px"><span class="dir ${it.dir}">${it.dir}</span> <span class="ot ${it.plan.type}">${it.plan.type}</span>${isBest ? ' <span class="ot">⭐ FINAL</span>' : ''}</div>
-        <div class="sbar"><i style="width:${sc}%;background:${sc >= 85 ? 'var(--up)' : 'var(--metal)'}"></i></div>
-        <div class="mini" data-mini="${esc(P.k)}"></div>
-        <ul class="why" style="font-size:12px">${it.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
-        ${levels(r.sym, it, r.usdU)}${tradeBtns(P.k, isOld(r))}</div>`;
-    }else{
-      const why = it ? `${it.dir} ${it.plan.type} · score ${it.score} — ${r.minScore} se kam` : ms ? ms.why + (ms.score ? ' · ' + ms.score : '') : '';
-      h += `<div class="pr dim" id="pc-${P.k}">${head}<span class="nofit">✗ NOT FIT</span>${it ? `<span class="sc" style="font-size:18px;color:var(--mu)">${it.score}</span>` : ''}</div>
-        <div class="note" style="margin-top:4px">${esc(why)}</div><div class="mini sm" data-mini="${esc(P.k)}"></div></div>`;
-    }
-  });
-  return h;
+/* v1.1.0: user — "3-4 chart = confusion. Sirf EK — sabse zyada sambhavna wala chart, uska SL / TP / order type". Baaki 14 sirf ek band list me (bina chart / button). */
+/* v1.1.0: user — "jo chart sabse upar, wahi shuru me; baaki uske neeche" — baaki charts sirf dekhne ke liye (score kram me), bina SL / TP / button */
+function restCharts(r){
+  const ord = PATTERNS.filter(P => !(r.best && r.best.k === P.k)).map(P => ({P, it: r.list.find(x => x.k === P.k), ms: r.miss.find(x => x.k === P.k)}))
+    .sort((x, y) => (y.it ? y.it.score + (y.it.fit ? 100 : 0) : -1) - (x.it ? x.it.score + (x.it.fit ? 100 : 0) : -1));
+  return `<div class="lbl" style="margin:6px 4px 0">BAAKI ${ord.length} CHART — sirf dekhne ke liye (trade upar wale ⭐ ka)</div>` + ord.map(({P, it, ms}) => {
+    const tag = it ? (it.fit ? `<span class="nofit" style="color:var(--up);border-color:rgba(47,224,138,0.4)">✓ ${it.dir} ${it.score}</span>` : `<span class="nofit">✗ ${it.dir} ${it.score}</span>`) : '<span class="nofit">✗ NOT FIT</span>';
+    const why = it ? (it.fit ? it.why[0] : `score ${it.score} — ${r.minScore} se kam`) : ms ? ms.why : '';
+    return `<div class="pr dim" style="${it && it.fit ? 'opacity:.8' : ''}"><div class="r1"><span class="nm" style="font-size:14px">${esc(P.ic)} ${esc(P.n)}</span>${tag}</div>
+      <div class="note" style="margin-top:4px">${esc(why)}</div><div class="mini sm" data-mini="${esc(P.k)}"></div></div>`;
+  }).join('');
 }
 function anHtml(){
   const r = S.res;
-  if(!r) return `<div class="card"><div class="empty">ऊपर chart देखो, फिर <b>🔍 ANALYSIS</b> दबाओ।<br>नीचे के 14 chart में जो fit बैठेगा वो highlight होगा, उसी पर Paper trade।</div></div>` + board(null);
+  if(!r) return `<div class="card"><div class="empty">ऊपर chart देखो, फिर <b>🔍 ANALYSIS</b> दबाओ।<br>14 chart में से <b>सिर्फ़ एक</b> — जिसकी संभावना सबसे ज़्यादा — उसका order (MARKET / LIMIT / STOP), SL और TP मिलेगा।</div></div>`;
   const sym = r.sym, sp = SPECS[sym], old = isOld(r), b = r.best;
   const trC = r.tr.dir === 'UP' ? 'var(--up)' : r.tr.dir === 'DOWN' ? 'var(--dn)' : 'var(--gold)';
-  let h = `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><div class="lbl">${esc(sp.n)} · ${esc(TFS.find(x => x[0] === r.tf)[1])} · ${hm(r.at)}</div>
-      <div class="big" style="color:${trC}">${r.tr.dir === 'UP' ? '🟢 UPTREND' : r.tr.dir === 'DOWN' ? '🔴 DOWNTREND' : '⚪ RANGE'}</div></div>
-      <div style="text-align:right"><div class="lbl">Fit chart</div><div class="big" style="color:var(--gold)">${r.fit.length}<small style="font-size:13px;color:var(--mu)">/${PATTERNS.length}</small></div></div></div>
-    <div class="note" style="margin-top:6px">Live ${fmt(sym, r.px)} · ATR ${r.a.toFixed(sp.d)} · EMA50 dhalaan ${r.tr.slope} · ${esc(r.src)}</div>
-    ${old ? '<div class="alert g" style="margin-top:8px">⏱ Ye analysis 15 min se purana hai — trade ke liye dobara ANALYSIS karo.</div>' : ''}</div>`;
+  let h = `<div class="card"><div class="lbl">${esc(sp.n)} · ${esc(TFS.find(x => x[0] === r.tf)[1])} · ${hm(r.at)}</div>
+      <div class="big" style="color:${trC};font-size:24px">${r.tr.dir === 'UP' ? '🟢 UPTREND' : r.tr.dir === 'DOWN' ? '🔴 DOWNTREND' : '⚪ RANGE'}</div>
+      <div class="note">Live ${fmt(sym, r.px)} · ATR ${r.a.toFixed(sp.d)} · ${esc(r.src)}</div>
+      ${old ? '<div class="alert g" style="margin-top:8px">⏱ Ye analysis 15 min se purana hai — trade ke liye dobara ANALYSIS karo.</div>' : ''}</div>`;
   if(b){
     const P = PATTERNS.find(x => x.k === b.k);
-    h += `<div class="card" style="border-color:${vc(b.dir)}">
-      <div class="lbl">⭐ FINAL — ${esc(P.ic)} ${esc(P.n)} · score ${b.score}</div>
-      <div style="text-align:center;margin:8px 0"><div class="big" style="color:${vc(b.dir)};font-size:34px">${b.dir === 'BUY' ? '🟢' : '🔴'} ${esc(otName(b.dir, b.plan.type))}</div>
-        <div class="note">${b.plan.type === 'MARKET' ? 'Bhaav abhi entry par hai — seedha market' : b.plan.type === 'LIMIT' ? 'Bhaav ke wapas entry par aane ka intezaar' : 'Breakout abhi nahi hua — bhaav entry paar kare tab'}</div></div>
-      ${r.strong ? `<div class="alert g" style="text-align:center">💪 STRONG — ${r.fit.filter(x => x.dir === b.dir).length} chart ek hi disha (${b.dir}) me</div>` : ''}
-      ${r.against ? `<div class="alert" style="margin-top:6px">⚠ ${r.against} chart ulti disha bhi dikha rahe — sambhal kar</div>` : ''}
+    h += `<div class="pr fit" style="padding:14px">
+      <div class="lbl" style="color:var(--gold)">⭐ ABHI KA EK CHART</div>
+      <div class="r1" style="margin-top:4px"><span class="nm" style="font-size:18px">${esc(P.ic)} ${esc(P.n)}</span><span class="sc">${r.conf}<small>/100</small></span></div>
+      <div style="text-align:center;margin:10px 0 4px"><div class="big" style="color:${vc(b.dir)};font-size:34px">${b.dir === 'BUY' ? '🟢' : '🔴'} ${esc(otName(b.dir, b.plan.type))}</div>
+        <div class="note">${b.plan.type === 'MARKET' ? 'Bhaav abhi entry par hai — seedha market' : b.plan.type === 'LIMIT' ? 'Bhaav wapas entry par aaye tab bharega' : 'Bhaav entry ke paar jaaye tab bharega (breakout)'}</div></div>
+      <div class="mini big" data-mini="${esc(b.k)}" data-plan="1"></div>
       ${levels(sym, b, r.usdU)}
       <ul class="why">${b.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+      <div class="note">Bharosa ${r.conf}/100 = chart ka score ${b.score}${r.agree.length ? ` + ${r.agree.length} aur chart isi disha me (${r.agree.map(x => esc(patName(x.k))).join(', ')})` : ''}${r.againstL.length ? ` − ${r.againstL.length} ulta` : ''}. Ye score hai, guarantee nahi.</div>
       ${tradeBtns(b.k, old)}</div>`;
+  }else if(r.conflict){
+    const bs = r.fit.filter(x => x.dir === 'BUY').map(x => patName(x.k)), ss = r.fit.filter(x => x.dir === 'SELL').map(x => patName(x.k));
+    h += `<div class="card" style="text-align:center;border-color:var(--gold)"><div class="big" style="color:var(--gold)">⏸ NO TRADE</div>
+      <div class="note" style="margin-top:6px">Chart aapas me ulte — BUY: ${esc(bs.join(', '))} · SELL: ${esc(ss.join(', '))}. Saaf hone tak ruko.</div></div>`;
   }else{
     const near = r.list[0];
     h += `<div class="card" style="text-align:center;border-color:var(--gold)"><div class="big" style="color:var(--gold)">⏸ NO TRADE</div>
-      <div class="note" style="margin-top:6px">Koi chart ${r.minScore}% tak fit nahi baitha${near ? ` — sabse paas: ${esc(patName(near.k))} (${near.score})` : ''}. Thodi der baad dobara ANALYSIS.</div></div>`;
+      <div class="note" style="margin-top:6px">Koi chart ${r.minScore} tak fit nahi baitha${near ? ` — sabse paas: ${esc(patName(near.k))} (${near.score})` : ''}. Thodi der baad dobara ANALYSIS.</div></div>`;
   }
-  h += board(r);
-  h += `<div class="note" style="text-align:center;margin-top:4px">Analysis hai, guarantee nahi. Pehle kuch din 📝 Paper par parkho.</div>`;
+  h += restCharts(r);
   return h;
 }
 const RES = {PENDING: ['⏳ PENDING', 'var(--gold)'], OPEN: ['▶ CHALU', '#7cc4f0'], TP: ['✅ TP', 'var(--up)'], SL: ['❌ SL', 'var(--dn)'], TIME: ['⏱ 24 घं', 'var(--gold)'],
