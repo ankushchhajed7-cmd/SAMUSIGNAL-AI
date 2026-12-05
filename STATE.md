@@ -1,5 +1,15 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.4 — 🧩 PATTERN v1.4.0: 🚀 TRADE TO MT5 · PERSONAL FX (5 Dec 2026)
+- User (5 Dec): "MT5 ka button ON karo, PERSONAL FX ko join — yahan se sirf ENTRY jayegi, baaki saara kaam PERSONAL FX karega".
+- FINAL card me hara button **🚀 TRADE TO MT5 · PERSONAL FX** (purana 🔒 MT5 band hataya). Confirm ke baad Firebase `/personalfx/orders/<key>`:
+  `{pair, type: BUY|SELL + MARKET|LIMIT|STOP, entry (MARKET = 0), live, at, exp 60, status NEW, src 'SAMUSIGNAL AI PATTERN', pat, batch 'P…', acct}` — DECIDE jaisa raasta.
+- Sirf entry: app ka SL / TP **nahi** jaata. Lot, SL / TP, hedge, $2 cycle — EA (Strategy 6) ke niyam. LIMIT / STOP EA 60 min (AppPendingExpiryMin) me na bhare to hataata hai.
+- LIMIT / STOP ka bhaav ab galat taraf ya bahut paas (0.05 ATR) -> MARKET (confirm me likha). REAL account par 🔴 chetavni; record kamzor / nahi ho to ⚠.
+- Account: ⚙ Setting -> "🚀 MT5 · PERSONAL FX" card: button ON / OFF (default ON, `sai_pt_cfg.mt5`) + online accounts checkbox (`sai_pt_acct`). Kuch na chuna = pehla DEMO (REAL sirf khud chunne par).
+- Bhejne ke baad EA ka jawab (EA ka intezaar / MT5 pe laga / SKIP / FAILED …) button ke neeche, 2 min tak har 3 sec.
+- Playwright se nakli Firebase par jaancha: button, confirm text, order body (BUYSTOP @ entry, acct), PLACED status, Setting card. Tests 107 pass. Version 1.47.4.
+
 ## v1.47.3 — 🧩 PATTERN v1.3.0: hamesha EK trade + asli quality (✅ / ⚠ / ℹ) (4 Dec 2026)
 - User (4 Dec): "NO TRADE ka sawaal nahi — market me hamesha koi pattern chalta hai (HH, LL, W, M, flag); us time ka sahi pattern pakad kar trade".
   Jaanch (Lab data, XAUUSD / EURUSD 5m–1H): 99.7% candle par koi pattern milta hai; NO TRADE sirf v1.2.0 ke record-filter se aata tha.
