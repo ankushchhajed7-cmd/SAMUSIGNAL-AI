@@ -4,7 +4,7 @@
    Naya pattern jodna = DETECT me ek function + PATTERNS me ek line. */
 import {ema, atr} from './engine.js';
 
-export const PT_VERSION = '1.4.0';
+export const PT_VERSION = '1.4.1';
 export const MIN_SCORE = 70;
 export const PATTERNS = [
   {k: 'sr', ic: '📏', n: 'Support / Resistance', s: 'range ke kinare'},

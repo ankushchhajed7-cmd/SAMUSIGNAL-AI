@@ -1,4 +1,4 @@
-/* 🧩 PATTERN page v1.4.0 (app v1.47.4: 🚀 TRADE TO MT5 · PERSONAL FX — sirf entry jaati hai, baaki EA) · v1.3.0 (app v1.47.3: hamesha EK trade + asli quality ✅ / ⚠ / ℹ) · v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
+/* 🧩 PATTERN page v1.4.1 (app v1.47.5: ⌛ nahi bhara trade list se apne aap hat-ta, ginti bachti) · v1.4.0 (app v1.47.4: 🚀 TRADE TO MT5 · PERSONAL FX — sirf entry jaati hai, baaki EA) · v1.3.0 (app v1.47.3: hamesha EK trade + asli quality ✅ / ⚠ / ℹ) · v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
    upar TradingView live chart, neeche ANALYSIS button. Analysis 14 pattern-chart (S/R, HH/HL, M, W, Supply/Demand, Triangle,
    H&S, Channel, Sweep, Retest, Fibo, Flag, Wedge, FVG) se milata hai; jo fit baithe (score >= 70) unke chart lakeer ke saath,
    aur sabse achhe ka trade: MARKET / LIMIT / STOP + Entry, SL, TP.
@@ -32,7 +32,14 @@ if(S.cfg.mt5 === undefined || LS.get('pt_mt5v', 0) < 1){ S.cfg.mt5 = true; LS.se
 if(!SPECS[S.sym]) S.sym = 'XAU/USD';
 if(!TVI[S.tf]) S.tf = '15min';
 const saveCfg = () => LS.set('pt_cfg', S.cfg);
-const saveTrades = () => { S.trades = S.trades.slice(0, 300); LS.set('pt_trades', S.trades) };
+/* v1.4.1: user 5 Dec — "nahi bhara wale trade list se auto remove". EXPIRED hatao, sirf ginti rakho (sai_pt_expN {paper, real}) */
+function purgeExp(){
+  const x = S.trades.filter(t => t.res === 'EXPIRED'); if(!x.length) return false;
+  const c = LS.get('pt_expN', {}); x.forEach(t => { c[t.kind] = (c[t.kind] || 0) + 1 }); LS.set('pt_expN', c);
+  S.trades = S.trades.filter(t => t.res !== 'EXPIRED'); return true;
+}
+const saveTrades = () => { purgeExp(); S.trades = S.trades.slice(0, 300); LS.set('pt_trades', S.trades) };
+if(purgeExp()) LS.set('pt_trades', S.trades);   /* purane jama "nahi bhara" bhi hatao */
 
 /* ---------- TradingView live chart (sirf dikhane ke liye; analysis apne candles se) ---------- */
 const tvSym = sym => sym === 'BTC/USD' ? 'BITSTAMP:BTCUSD' : (S.cfg.tvSrc || 'OANDA') + ':' + SPECS[sym].n;
@@ -314,7 +321,7 @@ function listHtml(kind){
   };
   return `<div class="wrap"><div class="card"><h3>${real ? '✋ मैंने लिए trade' : '📝 Paper trades'} <button id="lClr" style="float:right;background:none;border:0;color:#ff8a95;font-size:10px;font-weight:800">RESET</button></h3>
     <div class="tiles"><div class="tile">Band<b>${st.n}</b></div><div class="tile">Jeet %<b style="color:${!st.n ? 'var(--mu)' : st.pct >= 50 ? 'var(--up)' : 'var(--dn)'}">${st.n ? st.pct + '%' : '—'}</b></div><div class="tile">Net (0.01)<b style="font-size:15px">${usd(st.sum)}</b></div><div class="tile">Chalu<b>${st.open}+${st.pend}</b></div></div>
-    <div class="note" style="margin-top:8px">✅ ${st.w} · ❌ ${st.l} · ⌛ nahi bhare / cancel ${st.exp}. Hisaab 0.01 lot par, spread nahi gina. Ek candle me TP aur SL dono = SL maana.</div>
+    <div class="note" style="margin-top:8px">✅ ${st.w} · ❌ ${st.l} · ⌛ nahi bhare / cancel ${st.exp + ((LS.get('pt_expN', {}))[kind] || 0)} (nahi bhare list se apne aap hat jaate). Hisaab 0.01 lot par, spread nahi gina. Ek candle me TP aur SL dono = SL maana.</div>
     ${S.note ? `<div class="alert g" style="margin-top:8px">${esc(S.note)}</div>` : ''}</div>
     ${st.byPat.length ? `<div class="card"><h3>🧩 Kaunsa pattern kitna sahi</h3><table class="mono"><tr><th>Pattern</th><th>Trade</th><th>Jeet</th><th>Net $</th></tr>
       ${st.byPat.map(x => `<tr><td>${esc(patName(x.k))}</td><td>${x.n}</td><td style="color:${x.pct >= 50 ? 'var(--up)' : 'var(--dn)'}">${x.pct}%</td><td>${usd(x.sum)}</td></tr>`).join('')}</table>
@@ -373,7 +380,7 @@ function bind(){
   if($('sMt5')) $('sMt5').onchange = e => { S.cfg.mt5 = e.target.checked; saveCfg() };
   document.querySelectorAll('[data-acct]').forEach(b => b.onchange = () => { const l = b.dataset.acct; S.pick = chosenAccts().map(a => a.login).filter(x => x !== l); if(b.checked) S.pick.push(l); LS.set('pt_acct', S.pick); render() });
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeTrade(b.dataset.close));
-  if($('lClr')) $('lClr').onclick = () => { const k = S.tab; if(!confirm((k === 'real' ? 'Saare "लिया" record' : 'Saare paper trade') + ' saaf karein?')) return; S.trades = S.trades.filter(x => x.kind !== k); saveTrades(); render() };
+  if($('lClr')) $('lClr').onclick = () => { const k = S.tab; if(!confirm((k === 'real' ? 'Saare "लिया" record' : 'Saare paper trade') + ' saaf karein?')) return; S.trades = S.trades.filter(x => x.kind !== k); const c = LS.get('pt_expN', {}); delete c[k]; LS.set('pt_expN', c); saveTrades(); render() };
   document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, v = b.dataset.v; S.cfg[k] = isNaN(+v) ? v : +v; saveCfg(); if(k === 'min' && S.res) S.res = null; render() });
   if($('sAuto')) $('sAuto').onchange = e => { S.cfg.auto = e.target.checked; saveCfg() };
   document.querySelectorAll('[data-pat]').forEach(c => c.onchange = () => { S.cfg.on[c.dataset.pat] = c.checked ? true : false; saveCfg() });
