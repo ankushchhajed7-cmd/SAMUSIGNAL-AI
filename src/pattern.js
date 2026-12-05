@@ -1,10 +1,12 @@
-/* 🧩 PATTERN page v1.3.0 (app v1.47.3: hamesha EK trade + asli quality ✅ / ⚠ / ℹ) · v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
+/* 🧩 PATTERN page v1.4.0 (app v1.47.4: 🚀 TRADE TO MT5 · PERSONAL FX — sirf entry jaati hai, baaki EA) · v1.3.0 (app v1.47.3: hamesha EK trade + asli quality ✅ / ⚠ / ℹ) · v1.2.0 (app v1.47.2: FINAL = Backtest Lab ka asli record, nakli 'bharosa' hataya) · v1.1.0 (app v1.47.1: sirf EK chart — sabse pakka) · v1.0.0 (app v1.47.0) — user 4 Dec 2026:
    upar TradingView live chart, neeche ANALYSIS button. Analysis 14 pattern-chart (S/R, HH/HL, M, W, Supply/Demand, Triangle,
    H&S, Channel, Sweep, Retest, Fibo, Flag, Wedge, FVG) se milata hai; jo fit baithe (score >= 70) unke chart lakeer ke saath,
    aur sabse achhe ka trade: MARKET / LIMIT / STOP + Entry, SL, TP.
-   📝 Paper trade (auto bhi) · ✋ मैंने ट्रेड लिया (khud ka record) · 🔒 MT5 abhi band (kuch din paper ke baad).
+   📝 Paper trade (auto bhi) · ✋ मैंने ट्रेड लिया (khud ka record) · 🚀 TRADE TO MT5 · PERSONAL FX (v1.4.0, user 5 Dec: sirf entry
+   — dir + MARKET / LIMIT / STOP + bhaav — Firebase /personalfx/orders; lot, SL / TP, hedge, cycle sab PERSONAL FX EA ke niyam).
    Data: MT5 feed (Exness) → na mile to TwelveData. localStorage: sai_pt_* */
-import {LS, keys, series, quotes, feedStatus} from './data.js';
+import {LS, keys, series, quotes, feedStatus, fbUrl} from './data.js';
+import {accounts, orderKey, ORDER_ST} from './bridge.js';   /* v1.4.0: 🚀 PERSONAL FX */
 import {SPECS, PAIRS, fmt, pipUsd} from './symbols.js';
 import {TF_MS} from './engine.js';
 import {PT_VERSION, PATTERNS, patName, analyzeAll, pickOne, newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
@@ -22,9 +24,11 @@ function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.style.d
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
 const TVI = {'5min': '5', '15min': '15', '1h': '60'};
 const MAX_MS = 15 * 60e3;                 /* analysis 15 min tak hi trade layak */
-const CFG0 = {min: 70, auto: true, expMin: 240, tvSrc: 'OANDA', on: {}};
+const CFG0 = {min: 70, auto: true, expMin: 240, tvSrc: 'OANDA', on: {}, mt5: true};   /* v1.4.0: mt5 = 🚀 button ON */
 const S = {sym: LS.get('pt_sym', 'XAU/USD'), tf: LS.get('pt_tf', '15min'), tab: 'an', cfg: Object.assign({}, CFG0, LS.get('pt_cfg', {})),
-  res: null, busy: false, step: '', trades: LS.get('pt_trades', []), live: {}, charts: [], tvKey: '', note: ''};
+  res: null, busy: false, step: '', trades: LS.get('pt_trades', []), live: {}, charts: [], tvKey: '', note: '',
+  accts: [], pick: LS.get('pt_acct', []), send: null};   /* v1.4.0: PERSONAL FX accounts (online) + chune hue + bheje order ka haal */
+if(S.cfg.mt5 === undefined || LS.get('pt_mt5v', 0) < 1){ S.cfg.mt5 = true; LS.set('pt_mt5v', 1); LS.set('pt_cfg', S.cfg) }   /* v1.4.0: pehli baar ON */
 if(!SPECS[S.sym]) S.sym = 'XAU/USD';
 if(!TVI[S.tf]) S.tf = '15min';
 const saveCfg = () => LS.set('pt_cfg', S.cfg);
@@ -169,6 +173,70 @@ function drawMini(el, it){
 
 /* ---------- UI ---------- */
 const otName = (dir, type) => `${dir} ${type}`;
+/* ---------- v1.4.0: 🚀 TRADE TO MT5 · PERSONAL FX (sirf entry; baaki EA) ---------- */
+const acctName = a => (a.real ? 'REAL ' : 'DEMO ') + a.login;
+function chosenAccts(){ const c = S.accts.filter(a => S.pick.includes(a.login)); if(c.length) return c; const d = S.accts.find(a => !a.real) || S.accts[0]; return d ? [d] : [] }   /* na chuna ho to pehle DEMO (REAL sirf khud chunne par) */
+function acctLine(){
+  if(!S.accts.length) return '<div class="note" style="margin-top:4px;color:var(--gold)">⚠ Koi PERSONAL FX account online nahi dikha — order Firebase me rahega, EA chalu hote hi lagega.</div>';
+  return `<div class="note" style="margin-top:4px">Account: ${chosenAccts().map(a => `<b style="color:${a.real ? 'var(--dn)' : '#7cc4f0'}">${esc(acctName(a))}</b>`).join(' + ')}${S.accts.length > 1 ? ' · badlo: ⚙ Setting' : ''}</div>`;
+}
+async function loadAccts(){
+  try{ S.accts = (await accounts(keys())).filter(a => a.online) }catch(e){ S.accts = [] }
+  S.pick = S.pick.filter(l => S.accts.some(a => a.login === l));
+  if(S.tab === 'set' || (S.tab === 'an' && S.res && !S.send)) render();
+}
+/* order type bhaav ke hisaab se sahi taraf? (EA galat taraf ka pending broker se fail karwata) */
+function liveType(dir, type, entry, px, a){
+  if(type === 'MARKET' || !(px > 0)) return type;
+  const s = dir === 'BUY' ? 1 : -1, ok = type === 'LIMIT' ? s * (px - entry) > 0 : s * (entry - px) > 0;
+  return ok && Math.abs(px - entry) > 0.05 * a ? type : 'MARKET';
+}
+async function sendMt5(k){
+  const r = S.res, it = r && r.list.find(x => x.k === k);
+  if(!r || !it){ toast('Pehle ANALYSIS karo'); return }
+  if(isOld(r)){ toast('Analysis 15 min se purana — dobara ANALYSIS'); render(); return }
+  const s = keys(), sp = SPECS[r.sym];
+  await loadAccts();
+  const chosen = S.accts.length ? chosenAccts() : [], real = chosen.some(a => a.real);
+  let px = r.px; try{ const q = (await quotes(s, [r.sym], true))[r.sym] || {}; if(q.p > 0) px = q.p }catch(e){}
+  const type = liveType(it.dir, it.plan.type, it.plan.entry, px, r.a), entry = type === 'MARKET' ? 0 : +(+it.plan.entry).toFixed(sp.d);
+  const msg = `🚀 PERSONAL FX ko entry\n\n${sp.n} ${it.dir} ${type}${type === 'MARKET' ? '' : ' @ ' + fmt(r.sym, entry)}\n${patName(it.k)} · live ${fmt(r.sym, px)}` +
+    (type !== it.plan.type ? `\n⚠ ${it.plan.type} ka bhaav ab galat taraf / bahut paas — MARKET jayega` : '') +
+    '\n\n' + (chosen.length ? 'Account: ' + chosen.map(acctName).join(', ') : '⚠ Koi PERSONAL FX account online nahi — order Firebase me rahega') +
+    (real ? '\n\n🔴🔴 REAL ACCOUNT — asli paisa! Pakka?' : '') + (r.q !== 'ok' ? '\n⚠ Pattern ka record pakka nahi (' + (r.q === 'weak' ? 'kamzor' : 'record nahi') + ').' : '') +
+    `\n\nYe app ka SL / TP EA par NAHI lagega. Lot, SL / TP, hedge, $2 cycle — PERSONAL FX ke niyam. Us pair par trade pehle se ho to EA SKIP karega.${type === 'MARKET' ? '' : '\nLIMIT / STOP 60 min me na bhare to EA hata dega.'}\n\nBhejein?`;
+  if(!confirm(msg)) return;
+  const now = Date.now(), batch = 'P' + now.toString(36), sent = [];
+  try{
+    for(const a of (chosen.length ? chosen : [null])){
+      const key = orderKey(now + sent.length);
+      const body = {id: now + sent.length, pair: sp.n, type: it.dir + type, entry, live: +(+px).toFixed(sp.d), at: now, exp: 60, status: 'NEW',
+        src: 'SAMUSIGNAL AI PATTERN', pat: it.k, batch, leg: 1, legs: 1};
+      if(a) body.acct = a.login;
+      const res = await fetch(fbUrl(s, 'personalfx/orders/' + key), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+      if(!res.ok) throw new Error(res.status === 401 || res.status === 403 ? 'Firebase ne mana kiya (auth)' : 'HTTP ' + res.status);
+      sent.push({key, acct: a ? acctName(a) : ''});
+    }
+  }catch(e){ if(!sent.length){ alert('Order nahi gaya — ' + e.message); return } toast('Kuch account par nahi gaya: ' + e.message) }
+  toast(`🚀 Gaya — ${sp.n} ${it.dir} ${type}`);
+  S.send = {keys: sent, st: {}, at: now, txt: `${sp.n} ${it.dir} ${type}`}; renderSend();
+  for(let i = 0; i < 40; i++){
+    for(const x of sent){ try{ const q = await fetch(fbUrl(s, 'personalfx/orders/' + x.key), {cache: 'no-store'}); if(q.ok){ const o = await q.json(); if(o) S.send.st[x.key] = o } }catch(e){} }
+    renderSend();
+    if(sent.every(x => S.send.st[x.key] && S.send.st[x.key].status && S.send.st[x.key].status !== 'NEW')) return;
+    await new Promise(z => setTimeout(z, 3000));
+  }
+  S.send.slow = true; renderSend();
+}
+function sendHtml(){
+  if(!S.send) return '';
+  const col = c => ({up: 'var(--up)', dn: 'var(--dn)', gold: 'var(--gold)', mu: 'var(--mu)'}[c] || 'var(--mu)');
+  return `<div class="note" style="margin-top:8px">🚀 ${esc(S.send.txt)} · ${hm(S.send.at)}</div>` + S.send.keys.map(x => { const o = S.send.st[x.key] || {}, st = o.status || 'NEW', L = ORDER_ST[st] || [st, 'mu'];
+    return `<div style="border:1px solid ${col(L[1])};border-radius:10px;padding:8px 10px;margin-top:6px"><b style="color:${col(L[1])}">${esc(L[0])}</b>${x.acct ? ' · ' + esc(x.acct) : ''}
+      <div class="note mono">${esc(String(o.msg || o.note || o.res || (st === 'NEW' ? 'EA order padh raha hai…' : '')))}</div></div>` }).join('') +
+    (S.send.slow ? '<div class="note" style="margin-top:6px">2 min me EA ka jawab nahi — PERSONAL FX chalu hai? (WebRequest / AppPollSec)</div>' : '');
+}
+function renderSend(){ const el = $('ptSend'); if(el) el.innerHTML = sendHtml() }
 function levels(sym, it, usdU){
   const P = it.plan, risk = Math.abs(P.entry - P.sl) * usdU, rew = Math.abs(P.tp - P.entry) * usdU;
   return `<div class="lv"><div class="e">Entry<b class="mono">${fmt(sym, P.entry)}</b></div><div class="s">SL<b class="mono">${fmt(sym, P.sl)}</b></div><div class="t">TP<b class="mono">${fmt(sym, P.tp)}</b></div></div>
@@ -177,7 +245,10 @@ function levels(sym, it, usdU){
 function tradeBtns(k, old){
   return `<div class="btns" style="margin-top:10px"><button class="btn ghost" data-paper="${esc(k)}" ${old ? 'disabled' : ''}>📝 Paper trade</button>
     <button class="btn blue" data-real="${esc(k)}" ${old ? 'disabled' : ''}>✋ मैंने ट्रेड लिया</button></div>
-    <button class="btn lock" data-mt5="1" style="width:100%;margin-top:8px">🔒 MT5 पे लगाओ — अभी बंद (पहले paper test)</button>`;
+    ${S.cfg.mt5 ? `<button class="btn mt5" data-mt5="${esc(k)}" style="width:100%;margin-top:8px" ${old ? 'disabled' : ''}>🚀 TRADE TO MT5 · PERSONAL FX</button>
+    <div class="note" style="margin-top:4px">Sirf entry jayegi (disha + order type + bhaav). Lot, SL / TP, hedge, $2 cycle — sab PERSONAL FX EA ke niyam. LIMIT / STOP 60 min me na bhare to EA hata dega.</div>
+    ${acctLine()}<div id="ptSend">${sendHtml()}</div>`
+    : `<button class="btn lock" data-mt5off="1" style="width:100%;margin-top:8px">🔒 MT5 band — ⚙ Setting me ON karo</button>`}`;
 }
 /* v1.1.0: user — "3-4 chart = confusion. Sirf EK — sabse zyada sambhavna wala chart, uska SL / TP / order type". Baaki 14 sirf ek band list me (bina chart / button). */
 /* v1.1.0: user — "jo chart sabse upar, wahi shuru me; baaki uske neeche" — baaki charts sirf dekhne ke liye (score kram me), bina SL / TP / button */
@@ -262,7 +333,11 @@ function setHtml(){
       <div><div class="sg">TradingView chart ka data<small>Sirf upar wala chart; analysis MT5 feed (Exness) se</small></div>${seg('tvSrc', ['OANDA', 'FOREXCOM', 'PEPPERSTONE'])}</div></div>
     <div class="card"><h3>🧩 Patterns ON / OFF</h3>
       ${PATTERNS.map(p => `<label class="tg"><span>${esc(p.ic)} ${esc(p.n)} <span class="note">· ${esc(p.s)}</span></span><input type="checkbox" data-pat="${p.k}" ${c.on[p.k] === false ? '' : 'checked'}></label>`).join('')}</div>
-    <div class="card"><h3>🔒 MT5</h3><div class="note">MT5 par order abhi band hai. Kuch din paper / record dekh kar tay karenge ki MT5 par kaise chalega (lot, kaunse pattern, kaunsa order type).</div></div>
+    <div class="card"><h3>🚀 MT5 · PERSONAL FX</h3>
+      <label class="tg"><span class="sg">🚀 TRADE TO MT5 button<small>ON = FINAL trade ki sirf entry PERSONAL FX ko; lot, SL / TP, hedge, cycle EA ke niyam</small></span><input type="checkbox" id="sMt5" ${c.mt5 ? 'checked' : ''}></label>
+      ${S.accts.length ? S.accts.map(a => `<label class="tg"><span><b style="color:${a.real ? 'var(--dn)' : '#7cc4f0'}">${esc(acctName(a))}</b> <span class="note">${esc(a.server || '')} · lot ${(+a.lot || 0).toFixed(2)}</span></span><input type="checkbox" data-acct="${esc(a.login)}" ${chosenAccts().some(x => x.login === a.login) ? 'checked' : ''}></label>`).join('')
+        : '<div class="note" style="margin-top:6px">Koi PERSONAL FX account online nahi dikha (EA chalu + App Bridge ON chahiye).</div>'}
+      <div class="note" style="margin-top:6px">Koi na chuno to pehla DEMO account (REAL sirf aap khud chuno to). Har bhejne se pehle confirm aata hai.</div></div>
     <div class="note" style="text-align:center">PATTERN v${PT_VERSION}</div></div>`;
 }
 function render(){
@@ -287,13 +362,16 @@ function render(){
   if(an){ mountTV(); if(S.res) document.querySelectorAll('[data-mini]').forEach(el => { const it = S.res.list.find(x => x.k === el.dataset.mini) || null; try{ drawMini(el, it) }catch(e){ el.innerHTML = '<div class="empty">chart nahi bana</div>' } }) }
 }
 function bind(){
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); if(S.tab !== 'an') updateTrades() });
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); if(S.tab !== 'an') updateTrades(); if(S.tab === 'set') loadAccts() });
   if($('pPair')) $('pPair').onchange = e => { S.sym = e.target.value; LS.set('pt_sym', S.sym); S.res = null; S.step = ''; render() };
   document.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { S.tf = b.dataset.tf; LS.set('pt_tf', S.tf); S.res = null; S.step = ''; render() });
   if($('pRun')) $('pRun').onclick = run;
   document.querySelectorAll('[data-paper]').forEach(b => b.onclick = () => { const it = S.res && S.res.list.find(x => x.k === b.dataset.paper); if(it && addTrade('paper', it)) render() });
   document.querySelectorAll('[data-real]').forEach(b => b.onclick = () => { const it = S.res && S.res.list.find(x => x.k === b.dataset.real); if(it && addTrade('real', it)) render() });
-  document.querySelectorAll('[data-mt5]').forEach(b => b.onclick = () => toast('🔒 MT5 abhi band — pehle kuch din Paper par parkho, phir MT5 ka tareeka tay karenge', 3500));
+  document.querySelectorAll('[data-mt5]').forEach(b => b.onclick = () => sendMt5(b.dataset.mt5));   /* v1.4.0 */
+  document.querySelectorAll('[data-mt5off]').forEach(b => b.onclick = () => { S.tab = 'set'; render(); window.scrollTo(0, 0) });
+  if($('sMt5')) $('sMt5').onchange = e => { S.cfg.mt5 = e.target.checked; saveCfg() };
+  document.querySelectorAll('[data-acct]').forEach(b => b.onchange = () => { const l = b.dataset.acct; S.pick = chosenAccts().map(a => a.login).filter(x => x !== l); if(b.checked) S.pick.push(l); LS.set('pt_acct', S.pick); render() });
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeTrade(b.dataset.close));
   if($('lClr')) $('lClr').onclick = () => { const k = S.tab; if(!confirm((k === 'real' ? 'Saare "लिया" record' : 'Saare paper trade') + ' saaf karein?')) return; S.trades = S.trades.filter(x => x.kind !== k); saveTrades(); render() };
   document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, v = b.dataset.v; S.cfg[k] = isNaN(+v) ? v : +v; saveCfg(); if(k === 'min' && S.res) S.res = null; render() });
@@ -310,7 +388,7 @@ async function hardRefresh(){
 $('pVer').textContent = 'v' + PT_VERSION;
 loadStats();
 $('pRef').onclick = hardRefresh;
-render(); clock(); updateTrades();
+render(); clock(); updateTrades(); loadAccts();   /* v1.4.0 */
 let wasOld = false;
 setInterval(() => { clock(); const o = isOld(S.res); if(S.tab === 'an' && S.res && o && !wasOld) render(); wasOld = o }, 30e3);
 setInterval(() => { if(!document.hidden) updateTrades() }, 30e3);
