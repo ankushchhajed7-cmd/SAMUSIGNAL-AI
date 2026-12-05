@@ -1,5 +1,11 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.5 — 🧩 PATTERN v1.4.1: "⌛ नहीं भरा" trade list se apne aap hat-te (5 Dec 2026)
+- User (5 Dec, screenshot): "nahi bhara wale trade list me se auto remove ho jaane chahiye".
+- `purgeExp()` (har `saveTrades` + page khulte hi): `res === 'EXPIRED'` wale Paper / लिया dono list se hatao; ginti `sai_pt_expN` {paper, real} me —
+  upar "⌛ nahi bhare / cancel N" me judti hai. Jeet % / Net / pattern table par asar nahi (wo sirf bhare + band trade ginte). RESET us list ki ginti bhi saaf.
+- ✖ Cancel kiye (CANCEL) list me rehte hain. Tests 107 pass. Version 1.47.5.
+
 ## v1.47.4 — 🧩 PATTERN v1.4.0: 🚀 TRADE TO MT5 · PERSONAL FX (5 Dec 2026)
 - User (5 Dec): "MT5 ka button ON karo, PERSONAL FX ko join — yahan se sirf ENTRY jayegi, baaki saara kaam PERSONAL FX karega".
 - FINAL card me hara button **🚀 TRADE TO MT5 · PERSONAL FX** (purana 🔒 MT5 band hataya). Confirm ke baad Firebase `/personalfx/orders/<key>`:
