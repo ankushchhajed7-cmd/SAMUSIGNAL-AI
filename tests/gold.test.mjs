@@ -139,5 +139,20 @@ test('GOLD v1.8.1: EA v1.17 GREEN alert ka haal (status.grn)', () => {
   const b = L.grnInfo({grn: {use: true, lv: 'RED', sc: 60, sent: 0, push: 'MT5 Options > Notifications me MetaQuotes ID daalo', tg: 'Telegram me bot ko /start bhejo'}});
   assert.ok(!b.ok); assert.match(b.text, /abhi tak khabar nahi/);
   assert.match(h, /'GREEN alert \(phone\)'/); assert.match(h, /https:\/\/api\.telegram\.org/);
-  assert.match(h, /APP_VERSION = '1\.8\.1'/);
+  assert.match(h, /APP_VERSION = '1\.8\.[12]'/);
+});
+test('GOLD v1.8.2: EA v1.18 WhatsApp + GREEN hisaab (status.grn.wa / log)', () => {
+  const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
+  const g = L.grnInfo({grn: {use: true, lv: 'RED', sc: 60, sent: 0, push: 'x', tg: 'HTTP 400', wa: 'OK 22:44'}});
+  assert.ok(g.ok); assert.match(g.text, /WhatsApp: OK 22:44/);
+  assert.doesNotMatch(L.grnInfo({grn: {use: true, lv: 'RED', tg: 'OK'}}).text, /WhatsApp/);   // purana EA (wa nahi)
+  assert.deepEqual(L.grnLog({}), []);
+  const x = L.grnLog({grn: {log: [[1796750000, 45, 'SHORT', -1, -1, -1], [1796750079, 125, 'SENT', 1, 2, 0], [1796760000, 130, 'GAP', -1, -1, -1]]}});
+  assert.equal(x.length, 3);
+  assert.match(x[0].why, /30 min/); assert.ok(!x[0].sent);
+  assert.ok(x[1].sent); assert.equal(x[1].dur, '2 min 5 sec'); assert.match(x[1].ch, /MT5 ✓ · Telegram ✓ \(dobara\) · WhatsApp ✗/);
+  assert.match(x[2].why, /2 min nahi tika/); assert.equal(x[2].dur, '45 sec');
+  assert.match(h, /'GREEN hisaab \(aakhri 15\)'/); assert.match(h, /api\.callmebot\.com/);
+  assert.match(h, /APP_VERSION = '1\.8\.2'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.2/);
 });

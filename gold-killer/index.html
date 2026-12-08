@@ -356,6 +356,8 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
         <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: pichhle 30 min me gold $7 ya zyada hila ho to START hi nahi hota; BUY + SELL ka kul loss −$1500 par sab band (v1.16); raat 12–7 START band.</p>
         <p class="muted">Backtest (EA v1.16, 100 din, 10 run): net +7,898 (pehle +4,322), sabse bada DD −1,499 (pehle −2,304), bada loss 0, recovery ~3 din. Pehle demo par 1–2 hafte chalao.</p>
         <p class="muted">News: high-impact USD news se 30 min pehle aur 30 min baad nayi basket nahi.</p>
+        <p><b>WhatsApp sandesh (EA v1.18):</b> GREEN khabar ke saath WhatsApp par bhi: "🟢 अंकुश, आपको GREEN सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए।" + Gold bhaav + samay. Telegram / WhatsApp fail ho to 1 min baad ek baar dobara. Har GREEN ka hisaab EA tab me "GREEN hisaab" (bheja / 2 min nahi tika / START chalu / 30 min roka).</p>
+        <p class="muted">WhatsApp setup ek baar: (1) callmebot.com → "Free WhatsApp API" page kholo; wahan likha number contact me save karo aur wahan likha activation sandesh ("I allow callmebot to send me messages" jaisa) WhatsApp se bhejo — jawab me <b>apikey</b> aayegi. (2) VPS MT5 → EA inputs: <b>WaPhone</b> = apna number +91 ke saath, <b>WaApiKey</b> = wo key (chat / GitHub par kabhi nahi). (3) Tools → Options → Expert Advisors → WebRequest list me <b>https://api.callmebot.com</b> jodo. EA lagate hi "WhatsApp जुड़ गया" test sandesh aayega.</p>
         <p><b>Phone par GREEN khabar (EA v1.17):</b> EA har 15 sec app jaisi jaanch karta hai. GREEN 2 min tika → MT5 mobile app me push + Telegram message (jaise "🟢 GOLD GREEN — TRADE LO · 11:42 IST · Gold 3712.40"). RED ki khabar nahi aati. Ek khabar ke baad 30 min dobara nahi; START chalu ho ya market band ho to nahi.</p>
         <p class="muted">Setup ek baar: (1) phone ke MT5 app → Settings → Messages → MetaQuotes ID copy → VPS ke MT5 me Tools → Options → Notifications → ID daalo + tick. (2) Telegram me @BotFather → /newbot → token copy → EA input <b>TelegramToken</b> me daalo; Tools → Options → Expert Advisors → WebRequest list me <b>https://api.telegram.org</b> jodo; apne bot ko /start bhejo — 1 min me "GREEN alert jud gaya" aayega.</p>
       </div>
@@ -552,7 +554,20 @@ var SGK = (function () {
     a.push(g.sent ? 'aakhri khabar ' + t(g.sent) : 'abhi tak khabar nahi');
     a.push('MT5: ' + (g.push || '—'));
     a.push('Telegram: ' + (g.tg || '—'));
-    return { ok: /^OK/.test(g.push || '') || /^OK|chat mil/.test(g.tg || ''), text: a.join(' · ') };
+    if (g.wa !== undefined) a.push('WhatsApp: ' + (g.wa || '—'));   // v1.8.2 (EA v1.18)
+    return { ok: /^OK/.test(g.push || '') || /^OK|chat mil/.test(g.tg || '') || /^OK/.test(g.wa || ''), text: a.join(' · ') };
+  };
+  // v1.8.2 (EA v1.18): har GREEN daur ka hisaab — status.grn.log = [[since, dur sec, kaaran, mt5, tg, wa], ...] (1 = pahuncha, 2 = dobara me, 0 = fail, -1 = nahi)
+  L.GLOG_WHY = { SENT: '✅ khabar bheji', SHORT: '⏱ 2 min nahi tika — khabar nahi', START: '▶ START pehle se chalu — khabar nahi', GAP: '⏸ 30 min ke andar pichhli khabar — nahi bheji' };
+  L.grnLog = function (st) {
+    var g = st && st.grn, lg = g && g.log;
+    if (!lg || !lg.length) return [];
+    var ch = function (v, n) { return v === 1 ? n + ' ✓' : v === 2 ? n + ' ✓ (dobara)' : v === 0 ? n + ' ✗' : ''; };
+    return lg.slice().reverse().map(function (r) {
+      var d = Math.max(0, +r[1] || 0), m = Math.floor(d / 60), sx = d % 60;
+      var c = r[2] === 'SENT' ? [ch(r[3], 'MT5'), ch(r[4], 'Telegram'), ch(r[5], 'WhatsApp')].filter(Boolean).join(' · ') : '';
+      return { t: L.hm12(L.istMin(+r[0] || 0)), dur: (m ? m + ' min ' : '') + sx + ' sec', why: L.GLOG_WHY[r[2]] || String(r[2] || ''), ch: c, sent: r[2] === 'SENT' };
+    });
   };
   L.nightIST = function (sec) { var m = L.istMin(sec); return L.NIGHT_FROM < L.NIGHT_TO ? (m >= L.NIGHT_FROM && m < L.NIGHT_TO) : (m >= L.NIGHT_FROM || m < L.NIGHT_TO); };
   // khidki ke pehle bhaav se sabse door gaya (ek disha ki chaal)
@@ -760,7 +775,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.8.1';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status
+var APP_VERSION = '1.8.2';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status; v1.8.2: EA v1.18 WhatsApp + GREEN hisaab
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -1370,6 +1385,7 @@ function renderTrades(st) {
     ['News', esc(st.news && st.news.text || '—')],
     ['Spread', '$' + (+st.sp || 0).toFixed(2)],
     ['GREEN alert (phone)', esc(L.grnInfo(st).text)],   // v1.8.1
+    ['GREEN hisaab (aakhri 15)', (function () { var x = L.grnLog(st); return x.length ? x.map(function (e) { return '<div class="' + (e.sent ? 'g' : 'a') + '">' + esc(e.t) + ' · GREEN ' + esc(e.dur) + ' · ' + esc(e.why) + (e.ch ? ' · ' + esc(e.ch) : '') + '</div>'; }).join('') : (st.grn && st.grn.log ? 'abhi koi GREEN daur nahi (EA restart par khaali)' : '— (EA v1.18 lagao)'); })()],   // v1.8.2
     ['Basket TP', st.sg && st.sg.tp ? (L.money(st.sg.tp[0]) + ' · ' + st.sg.tp[1] + '+ trade ' + L.money(st.sg.tp[2]) + ' · ' + st.sg.tp[3] + '+ trade ' + L.money(st.sg.tp[4])) : L.money(st.tp || 30)],
     ['Reducer', st.sg ? (st.sg.red ? (st.sg.red + '+ trade · jod ≥ ' + L.money(st.sg.redMin) + ' · ' + (st.sg.redN || 0) + ' baar') : 'band') + ' · gap $' + (+st.sg.gap || 0).toFixed(2) : '— (EA v1.16 lagao)'],
     ['Aakhri command', st.lastCmd ? esc((st.lastCmd.cmd || '') + ' → ' + (st.lastCmd.res || '')) : '—'],
