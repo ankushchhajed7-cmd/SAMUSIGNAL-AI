@@ -1,5 +1,12 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.47.6 — 🥇 GOLD: GREEN par WhatsApp sandesh + GREEN hisaab (EA v1.18, GK app v1.8.2) (8 Dec 2026)
+- User (8 Dec): "Telegram par GREEN ka sandesh bahut baar nahi aata — app se bhi confirmation chahiye: 'अंकुश आपको ग्रीन सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए'" → WhatsApp Final.
+- Jaanch: Telegram chalu tha (aakhri 22:44 IST OK). Sandesh na aane ki wajah niyam: app ki ring aur EA ki GREEN jaanch alag; GREEN 2 min lagatar; 30 min me ek; START chalu / raat / market band; Telegram ek hi koshish.
+- EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.18.mq5`: WhatsApp (CallMeBot, `WaPhone`, `WaApiKey`, `WaName`) Hindi sandesh + Gold bhaav + AM/PM samay; Telegram / WhatsApp fail → `AlertRetrySec` 60 baad ek baar dobara;
+  `grn.wa` + `grn.log` (aakhri 15 GREEN daur: [since, sec, SENT|SHORT|START|GAP, mt5, tg, wa]). GREEN niyam / 2 min / 30 min v1.17 jaise.
+- App: `L.grnInfo` me WhatsApp, `L.grnLog` → EA tab "GREEN hisaab (aakhri 15)"; strategy page par WhatsApp setup. Tests 108 pass.
+
 ## v1.47.5 — 🧩 PATTERN v1.4.1: "⌛ नहीं भरा" trade list se apne aap hat-te (5 Dec 2026)
 - User (5 Dec, screenshot): "nahi bhara wale trade list me se auto remove ho jaane chahiye".
 - `purgeExp()` (har `saveTrades` + page khulte hi): `res === 'EXPIRED'` wale Paper / लिया dono list se hatao; ginti `sai_pt_expN` {paper, real} me —
