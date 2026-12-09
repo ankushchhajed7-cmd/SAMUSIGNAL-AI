@@ -1,5 +1,25 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.48.0 — 🤖 AGENT page: 10 engine vote + EK final trade (AGENT v1.0.0) (9 Dec 2026)
+- User (9 Dec, "AT Trading AI Agent" ke screenshot): "aisa app jisme ek trade aur baaki sab uska decision dikhe, jisse final trade lena aasaan ho" → "समूह सिग्नल में एक नया पेज".
+  Markets: forex majors + XAUUSD (BTC / oil / silver nahi — user BTC trade nahi karta).
+- Naya page `agent.html` + `src/agent.js` (UI) + `src/agentrules.js` (pure logic) + `tests/agent.test.mjs` (11 test). Home par 🤖 AGENT button (baingani, #agBtn).
+- 10 engine (alag-alag type, taaki agreement ka matlab ho): Trend (EMA 20/50), Bada Trend (1H EMA50; 1H chart par H4), Momentum (RSI), MACD, Structure (HH/HL),
+  Breakout (20 candle), Reversal (BB + RSI, ulta), Levels (S/R), Session (Asia range), Candle (engulfing / 3 candle).
+- ASLI score (nakli nahi): har engine ki accuracy isi pair ki pichhli candles se walk-forward (vote ke 4 candle baad — 5m par 6 — bhaav usi taraf? sirf us waqt tak ka data).
+  Wazan: < 15 vote = 0.5, 50% se kam sahi = 0, 60% = 1, 70%+ = 2. Wazan wale vote = disha. Hamesha EK trade (NO TRADE nahi).
+- Trade = sirf LIMIT (user ka real style): BUY paas ke swing low (0.25–1.2 ATR) par, na ho to 0.5 ATR pullback; SL ~1 ATR (level ke 0.3 ATR paar), TP1 = 1R, TP2 = 2R.
+  Yahi niyam pichhli candles par (ek waqt ek trade, LIMIT 2 ghante, 24 ghante hold) = "Isi niyam ka asli record" + agreement-wise (0–4 / 5–6 / 7–8 / 9–10).
+  Quality: ✅ PAKKA = 10+ trade, jeet ≥ 55%, औसत ≥ +0.1R, 5+ engine saath, us agreement ka record ghaate ka nahi; ⚠ KAMZOR; ℹ KAM DATA (< 10 trade).
+- Tabs: 🎯 Signal (FINAL card + price map chart + 10 engine "kyun" + Engine Matrix 8 market + saare market list) · 📊 Analysis (TF ladder M1–D1, alignment, market links
+  1H correlation 1D / 3D, session journal Asia / London / Overlap / NY PM) · 📍 Levels (24h price map — candle-time, asli volume nahi; key zones MAJOR / STRONG / MINOR;
+  stop pools; open gaps FVG) · 📝 History (Paper / ✋ लिया / 📜 Signals log) · ⚙ Setting (Auto Paper, LIMIT validity, engine ON / OFF).
+- Data: MT5 feed `/feed/bars/<tf>` + `/feed/bars/1h` (saare market ek fetch, 0 credit) → feed band to sirf chuna pair TwelveData se. H4 / D1 = 1H se.
+- Paper (Auto ON) / लिया: patternrules ke newTrade / feedTrade (TP = TP1). localStorage `sai_ag_*` (cfg, trades, log, sym, tf, expN). MT5 button abhi NAHI.
+- Playwright + nakli Firebase feed par jaancha (saare tab, matrix se market badalna, auto paper, log). Tests 119 pass. Version 1.48.0.
+- Baaki: 20–25 paper trade ke baad MT5 (PERSONAL FX) tay; SAMU Backtest Lab me AGENT niyam ka bada backtest (101 din M1) — app ka record sirf ~300 candle ka;
+  PATTERN page ka best pattern 11th engine ban sakta hai.
+
 ## v1.47.6 — 🥇 GOLD: GREEN par WhatsApp sandesh + GREEN hisaab (EA v1.18, GK app v1.8.2) (8 Dec 2026)
 - User (8 Dec): "Telegram par GREEN ka sandesh bahut baar nahi aata — app se bhi confirmation chahiye: 'अंकुश आपको ग्रीन सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए'" → WhatsApp Final.
 - Jaanch: Telegram chalu tha (aakhri 22:44 IST OK). Sandesh na aane ki wajah niyam: app ki ring aur EA ki GREEN jaanch alag; GREEN 2 min lagatar; 30 min me ek; START chalu / raat / market band; Telegram ek hi koshish.

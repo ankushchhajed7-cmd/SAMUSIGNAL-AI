@@ -8,6 +8,7 @@ Personal AI chart-signal app (PWA) — design "A" (obsidian + gold mirror, vault
 - **🚀 MT5 पे लगाओ:** Firebase `/personalfx/orders/-SG…` → PERSONAL FX EA (lot / TP / SL / grid EA ke niyam). Confirm + account choose; REAL par chetavni.
 - **✋ मैंने ट्रेड लिया:** khud liye trade ka record.
 - **🧩 PATTERN page:** TradingView live chart + 14 pattern chart (fit = highlight), MARKET / LIMIT / STOP + SL / TP, 📝 Paper + ✋ लिया, MT5 abhi 🔒.
+- **🤖 AGENT page:** 10 engine vote + EK final trade (BUY / SELL LIMIT, Entry / SL / TP1 / TP2), engine matrix (8 market), TF ladder, levels, session journal; asli record, 📝 Paper + ✋ लिया.
 - **History:** nateeja live candles se (fill → TP1/2/3 ya SL), win rate.
 - **AI:** Gemini (SamuSignal wali key) — signal par doosri raay + screenshot se signal.
 
