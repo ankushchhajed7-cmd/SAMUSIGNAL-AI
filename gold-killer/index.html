@@ -240,7 +240,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
     <div style="text-align:center;margin-top:10px"><button class="obtn" id="anaBtn" style="border-color:var(--gold);color:var(--gold-hi)">🔍 ANALYSIS — pichhle 30 min</button></div>
 
     <div class="opts">
-      <div class="chipset" id="winSet"><span>WINDOW</span><button class="chip" data-v="30">30m</button><button class="chip" data-v="60">60m</button><button class="chip" data-v="90">90m</button></div>
+      <div class="chipset" id="winSet"><span>WINDOW</span><button class="chip" data-v="15">15m</button><button class="chip" data-v="30">30m</button><button class="chip" data-v="60">60m</button><button class="chip" data-v="90">90m</button></div>
       <div class="chipset" id="tpSet"><span>MAX TP</span><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button></div>
     </div>
 
@@ -270,7 +270,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
         <button class="btn" id="cSell">CLOSE SELL<i class="hold"></i></button>
         <button class="btn kill" id="cAll">CLOSE ALL — daba ke rakho<i class="hold"></i></button>
       </div>
-      <p class="hint">PROFIT ME BAND KARO = nayi basket band, BUY + SELL ka kul profit $5+ hote hi sab band (loss me nahi). Khatra (news 30 min / 5 min $8 / 15 min $12 / L6) aaye to EA ye khud karta hai (SAFE EXIT). News ke 30 min pehle / baad START nahi hota. CLOSE button 1.5 second daba ke rakhne par chalte hain.</p>
+      <p class="hint">PROFIT ME BAND KARO = nayi basket band, BUY + SELL ka kul profit $5+ hote hi sab band (loss me nahi). 15 min window (EA v1.19): BUY + SELL ka kul $5 hote hi sab band — 15 min ke andar ya baad me. Badi news ke 30 min pehle / baad START nahi hota, START ke beech news aaye to EA nayi basket band karta hai (SAFE EXIT). Baaki koi rok nahi (raat / range / spike / L6 hata). CLOSE button 1.5 second daba ke rakhne par chalte hain.</p>
     </div>
 
     <div class="sec">
@@ -353,7 +353,7 @@ nav button.on svg{filter:drop-shadow(0 0 6px rgba(246,220,143,.5))}
         <p>Reducer (v1.16): side me 4 ya zyada trade ho aur sabse naya trade (profit me) + sabse ghate wala trade milkar +$1 ya zyada ho → dono band. Jaise naya +$6, purana −$4.50 = +$1.50 → dono band, basket chhoti.</p>
         <p>App mode: START dabane par window (default 60 min, 1 TP) khulti hai. Window me hi nayi basket khulti hai, TP poore hote hi band. Window khatam / TP poore / SAFE EXIT ke baad BUY + SELL ka kul profit $5+ hote hi sab band; loss me kabhi nahi, kul $5 aane tak basket chalti rehti hai.</p>
         <p>Shaant market check: pichhle 30 min me gold $5 se zyada hila ho to EA nayi basket nahi kholta.</p>
-        <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: pichhle 30 min me gold $7 ya zyada hila ho to START hi nahi hota; BUY + SELL ka kul loss −$1500 par sab band (v1.16); raat 12–7 START band.</p>
+        <p>0.20 lot ka bounce trade ab nahi (v1.15). Raksha: BUY + SELL ka kul loss −$1500 par sab band (v1.16), har side max 22 level. EA v1.19 se START par sirf news ki rok — raat 12–7 aur $7 range ki rok hati (GREEN / RED jaanch sirf salah).</p>
         <p class="muted">Backtest (EA v1.16, 100 din, 10 run): net +7,898 (pehle +4,322), sabse bada DD −1,499 (pehle −2,304), bada loss 0, recovery ~3 din. Pehle demo par 1–2 hafte chalao.</p>
         <p class="muted">News: high-impact USD news se 30 min pehle aur 30 min baad nayi basket nahi.</p>
         <p><b>WhatsApp sandesh (EA v1.18):</b> GREEN khabar ke saath WhatsApp par bhi: "🟢 अंकुश, आपको GREEN सिग्नल आ गया है, आप एक बार ट्रेड चेक कीजिए।" + Gold bhaav + samay. Telegram / WhatsApp fail ho to 1 min baad ek baar dobara. Har GREEN ka hisaab EA tab me "GREEN hisaab" (bheja / 2 min nahi tika / START chalu / 30 min roka).</p>
@@ -606,7 +606,7 @@ var SGK = (function () {
     var R = [], hard = false, score = 0, hw = null;   // v1.5.3: hw = asli sidha-RED kaaran {p: priority, t: text}
     function hwhy(p, t) { if (!hw || p < hw.p) hw = { p: p, t: t }; }
     function add(ok, lvl, text, pts, k) { R.push({ ok: ok, lvl: ok ? 'ok' : lvl, text: text, k: k || '' }); if (!ok) score += pts || 0; }
-    if (o.night) { add(false, 'no', 'Raat 12–7 baje (IST) START band — EA bhi nahi lagata', 0, 'night'); hard = true; hwhy(0, 'raat 12–7 baje START band'); }   // v1.6.0
+    if (o.night) { add(false, 'no', 'Raat 12–7 baje (IST) — risk zyada (EA v1.19 START nahi rokta, tumhara faisla)', 0, 'night'); hard = true; hwhy(0, 'raat 12–7 baje risk zyada'); }   // v1.6.0; v1.8.3: rok nahi, sirf salah
     if (!o.online) { add(false, 'no', 'EA offline — START VPS tak nahi pahunchega', 0, 'data'); return { level: 'RED', score: 100, reasons: R, msg: 'EA offline hai' }; }
     var t = o.tr30;
     if (!t) add(false, 'wa', 'Pichhle 30 min ka data nahi', 15, 'tr30');
@@ -651,7 +651,7 @@ var SGK = (function () {
       else if (sp.mv15 >= L.SPIKE15) add(false, 'no', '15 min me $' + sp.mv15.toFixed(1) + ' ki chaal — EA $' + L.SPIKE15 + ' par SAFE EXIT karta hai', 50, 'spk');
       else add(true, 'ok', 'Tezi theek: 5 min $' + sp.mv5.toFixed(1) + ' · 15 min $' + sp.mv15.toFixed(1), 0, 'spk');
     }
-    if (o.r30 !== null && o.r30 !== undefined && o.r30 >= L.START_R30) { add(false, 'no', '30 min range $' + o.r30.toFixed(1) + ' — $' + L.START_R30 + ' ya zyada par START band (EA v1.15 bhi mana karta hai)', 0, 'med'); hard = true; hwhy(5, '30 min me $' + o.r30.toFixed(1) + ' hila — $' + L.START_R30 + ' se neeche aane do'); }   // v1.7.0
+    if (o.r30 !== null && o.r30 !== undefined && o.r30 >= L.START_R30) { add(false, 'no', '30 min range $' + o.r30.toFixed(1) + ' — $' + L.START_R30 + ' ya zyada — risk zyada (EA v1.19 START nahi rokta)', 0, 'med'); hard = true; hwhy(5, '30 min me $' + o.r30.toFixed(1) + ' hila — $' + L.START_R30 + ' se neeche aane do'); }   // v1.7.0
     if (o.calm && o.calm.ok === false) add(false, 'wa', 'EA ka shaant-check fail: 30 min $' + (+o.calm.r30).toFixed(1) + ' (seema $' + (+o.calm.lim).toFixed(0) + ') — EA nayi basket rok sakta hai', 10, 'tr30');
     score = Math.max(0, Math.min(100, score));
     var level = hard || score >= 50 ? 'RED' : 'GREEN';
@@ -775,16 +775,17 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.8.2';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status; v1.8.2: EA v1.18 WhatsApp + GREEN hisaab
+var APP_VERSION = '1.8.3';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status; v1.8.2: EA v1.18 WhatsApp + GREEN hisaab; v1.8.3: EA v1.19 15 min / kul $5, START par sirf news ki rok
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
 
 // ---------- config ----------
-var DEF = { repo: 'ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND', branch: 'live', poll: 15, blink: true, sound: true, vib: true, notify: false, win: 60, maxTP: 1, mel: 1 };   // v1.8.0: 60 min / 1 TP
+var DEF = { repo: 'ankushchhajed7-cmd/SAMU-GOLD-KILLER-COMMAND', branch: 'live', poll: 15, blink: true, sound: true, vib: true, notify: false, win: 15, maxTP: 1, mel: 1, k15: 1 };   // v1.8.0: 60 min / 1 TP; v1.8.3: 15 min / 1 TP (kul $5)
 var cfg = Object.assign({}, DEF);
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('sgkc_cfg') || '{}')); } catch (e) {}
 if (cfg.mel !== 1) { cfg.win = 60; cfg.maxTP = 1; cfg.mel = 1; try { localStorage.setItem('sgkc_cfg', JSON.stringify(cfg)); } catch (e) {} }   // v1.8.0: MEL default ek baar
+if (cfg.k15 !== 1) { cfg.win = 15; cfg.maxTP = 1; cfg.k15 = 1; try { localStorage.setItem('sgkc_cfg', JSON.stringify(cfg)); } catch (e) {} }   // v1.8.3: 15 min / 1 TP default ek baar
 function saveCfg() { try { localStorage.setItem('sgkc_cfg', JSON.stringify(cfg)); } catch (e) {} }
 var token = null;
 var S = { status: null, control: null, news: null, hist: null, ok: false, err: '', lastOk: 0, pending: null, alerts: {} };
@@ -1049,13 +1050,13 @@ function renderLog() {
   if (!S.log.length) { ul.innerHTML = '<li class="muted">Abhi koi command nahi</li>'; return; }
   ul.innerHTML = S.log.slice(0, 10).map(function (l) { var d = new Date(l.t); return '<li><time>' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</time><span class="' + l.c + '">' + esc(l.x) + '</span></li>'; }).join('');
 }
-function nightNow() { var st = S.status; return !!((st && st.night && st.night.on) || L.nightIST(nowSec())); }   // v1.6.0
+function nightNow() { var st = S.status; return !!(st && st.night && st.night.on); }   // v1.6.0; v1.8.3: sirf EA ka UseNightStop chalu ho tab (EA v1.19 default band)
 function nightModal() {
   modal('RAAT 12 – 7 BAJE: START BAND', '<p class="r"><b>Raat 12 baje se subah 7 baje (IST) tak START nahi hota.</b></p><p>Galti se button dabe tab bhi trade nahi lagega — EA (v1.14) bhi mana karta hai. 7 baje ke baad START karo.</p><p class="muted">101 din ke backtest me sabse bade loss raat me aaye the.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   beep(330, 200); vib(120);
 }
 // v1.7.0: 30 min range $7+ -> START band (app ka hisaab ya EA ka status.rng)
-function rangeNow() { var st = S.status; if (st && st.rng && st.rng.on) return +st.rng.r30 || L.START_R30; return S.r30 !== null && S.r30 !== undefined && S.r30 >= L.START_R30 ? S.r30 : 0; }
+function rangeNow() { var st = S.status; return st && st.rng && st.rng.on ? (+st.rng.r30 || L.START_R30) : 0; }   // v1.8.3: sirf EA ka StartRangeMax chalu ho tab (EA v1.19 default 0)
 function rangeModal(r) {
   modal('MARKET TEZ: START BAND', '<p class="r"><b>Pichhle 30 min me gold $' + (+r).toFixed(1) + ' hila — $' + L.START_R30 + ' ya zyada par START nahi hota.</b></p><p>Aise waqt START karne par basket jaldi gehri hoti hai (4 Dec 07:55: $13.8 par START → L10, −$467). EA (v1.15) bhi mana karta hai. Range $' + L.START_R30 + ' se neeche aane do.</p><p class="muted">Backtest 73 din: is shart se bade (−$1000) loss 5 / 9 → 1 / 1.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   beep(330, 200); vib(120);
@@ -1082,7 +1083,7 @@ $('startBtn').onclick = function () {
   if (nightNow()) return nightModal();                     // v1.6.0: raat 12–7 START band
   if (rangeNow()) return rangeModal(rangeNow());           // v1.7.0: 30 min range $7+ START band
   var go = function () { send('START', { win: cfg.win, maxTP: cfg.maxTP, verdict: v.level, score: v.score }, 'START ' + cfg.win + 'm · ' + cfg.maxTP + ' TP'); };
-  var body = '<p>Window <b>' + cfg.win + ' min</b> · Max <b>' + cfg.maxTP + ' TP</b></p><p>Jaanch: <b class="' + (v.level === 'GREEN' ? 'g' : v.level === 'YELLOW' ? 'a' : 'r') + '">' + v.level + '</b> — ' + esc(v.msg) + '</p>';
+  var body = '<p>Window <b>' + cfg.win + ' min</b> · Max <b>' + cfg.maxTP + ' TP</b></p>' + (+cfg.win <= 15 ? '<p>BUY + SELL ka kul <b>$5</b> hote hi sab band (15 min ke andar ya baad me)</p>' : '') + '<p>Jaanch: <b class="' + (v.level === 'GREEN' ? 'g' : v.level === 'YELLOW' ? 'a' : 'r') + '">' + v.level + '</b> — ' + esc(v.msg) + '</p>';
   if (v.level === 'RED') body += '<p class="r blink"><b>Risk zyada hai. Phir bhi START?</b></p>';
   modal(v.level === 'GREEN' ? 'START karein?' : 'Dhyan se', body, [{ t: 'Ruko' }, { t: v.level === 'RED' ? 'Phir bhi START' : 'START', c: 'gbtn', f: go }]);
 };
