@@ -1,5 +1,11 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.48.1 — 🥇 GOLD: 15 min / 1 TP (kul $5) + START par sirf news ki rok (EA v1.19, GK app v1.8.3) (10 Dec 2026)
+- User Final (10 Dec): "START dabaun to 15 min me $5 profit aaya to sab trade band, ya 15 min ke baad jab bhi $5 aaye tab band. Rules kuch nahi, sirf news ke aadha ghanta pehle / baad trade nahi."
+- EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.19.mq5`: `KulTP_USD` 5 / `KulWinMax` 15 — 15 min window me BUY+SELL kul $5 par sab band + START khatam (side TP nahi); default 15 min / 1 TP; raat / range $7 / SAFE 5m-15m-L6 band; news rok + news SAFE EXIT + −$1500 hadd wahi. status `kul {tp, win, on}`.
+- App: WINDOW me 15m chip, default 15 min / 1 TP (`cfg.k15` ek baar); `nightNow` / `rangeNow` ab sirf EA status (`night.on` / `rng.on`) par — EA v1.19 me default band, isliye app bhi nahi rokta. GREEN / RED jaanch wahi (sirf salah: "risk zyada"). START popup me "kul $5 par sab band". Tests 120 pass.
+- Backtest (100 din, har 30 min START, 24 ghante): har START avg +$4.66, aadhe 13 min me band, 90% 40 min; −$1500 ~920 START me 1 (raat band ~2100 me 1).
+
 ## v1.48.0 — 🤖 AGENT page: 10 engine vote + EK final trade (AGENT v1.0.0) (9 Dec 2026)
 - User (9 Dec, "AT Trading AI Agent" ke screenshot): "aisa app jisme ek trade aur baaki sab uska decision dikhe, jisse final trade lena aasaan ho" → "समूह सिग्नल में एक नया पेज".
   Markets: forex majors + XAUUSD (BTC / oil / silver nahi — user BTC trade nahi karta).

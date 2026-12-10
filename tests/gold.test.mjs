@@ -94,7 +94,7 @@ test('GOLD v1.6.0: raat 12-7 IST START band (85+ block hata) + EA loss hadd aler
   assert.ok(L.nightIST(ist(0, 0)) && L.nightIST(ist(3, 30)) && L.nightIST(ist(6, 59)));
   assert.ok(!L.nightIST(ist(7, 0)) && !L.nightIST(ist(23, 59)) && !L.nightIST(ist(9, 0)));
   const v = L.verdict({online: true, r30: 2, r60: 3, spread: 0.2, news: {}, night: true});
-  assert.equal(v.level, 'RED'); assert.match(v.msg, /raat 12–7 baje START band/);
+  assert.equal(v.level, 'RED'); assert.match(v.msg, /raat 12–7 baje risk zyada/);   // v1.8.3: rok nahi, salah
   assert.match(h, /if \(kind === 'START' && nightNow\(\)\)/); assert.match(h, /if \(nightNow\(\)\) return nightModal\(\);/);
   assert.match(h, /st\.loss && st\.loss\.t/);
 });
@@ -110,9 +110,9 @@ test('GOLD v1.7.0: 30 min range $7+ par START band (EA v1.15) + jodi lot text', 
   const base = {online: true, r60: 9, spread: 0.2, news: {}};
   const v1 = L.verdict(Object.assign({}, base, {r30: 13.8}));
   assert.equal(v1.level, 'RED'); assert.match(v1.msg, /30 min me \$13\.8 hila/);
-  assert.ok(v1.reasons.some(r => r.k === 'med' && /START band/.test(r.text)));
+  assert.ok(v1.reasons.some(r => r.k === 'med' && /risk zyada/.test(r.text)));   // v1.8.3
   const v2 = L.verdict(Object.assign({}, base, {r30: 6.9}));
-  assert.ok(!v2.reasons.some(r => /ya zyada par START band/.test(r.text)));
+  assert.ok(!v2.reasons.some(r => /ya zyada — risk zyada/.test(r.text)));
   // raat ka kaaran range se upar (priority)
   assert.match(L.verdict(Object.assign({}, base, {r30: 9, night: true})).msg, /raat 12–7/);
   assert.match(h, /if \(kind === 'START' && rangeNow\(\)\)/); assert.match(h, /if \(rangeNow\(\)\) return rangeModal\(rangeNow\(\)\);/);
@@ -126,7 +126,7 @@ test('GOLD v1.8.0: EA v1.16 MEL — TP chhota, reducer text, default 60 min / 1 
   assert.equal(L.sideTP(st, 3), 10); assert.equal(L.sideTP(st, 5), 10);
   assert.equal(L.sideTP(st, 6), 2); assert.equal(L.sideTP(st, 12), 2);
   assert.equal(L.sideTP({tp: 30}, 7), 30);   // purana EA (sg nahi) -> $30
-  assert.match(h, /win: 60, maxTP: 1, mel: 1/); assert.match(h, /if \(cfg\.mel !== 1\)/);
+  assert.match(h, /win: 15, maxTP: 1, mel: 1, k15: 1/); assert.match(h, /if \(cfg\.mel !== 1\)/);   // v1.8.3: default 15 min
   assert.match(h, /Reducer \(v1\.16\)/); assert.match(h, /−\$1500 par sab band/);
   assert.match(h, /APP_VERSION = '1\.8\.\d'/);
   assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.\d/);
@@ -139,7 +139,7 @@ test('GOLD v1.8.1: EA v1.17 GREEN alert ka haal (status.grn)', () => {
   const b = L.grnInfo({grn: {use: true, lv: 'RED', sc: 60, sent: 0, push: 'MT5 Options > Notifications me MetaQuotes ID daalo', tg: 'Telegram me bot ko /start bhejo'}});
   assert.ok(!b.ok); assert.match(b.text, /abhi tak khabar nahi/);
   assert.match(h, /'GREEN alert \(phone\)'/); assert.match(h, /https:\/\/api\.telegram\.org/);
-  assert.match(h, /APP_VERSION = '1\.8\.[12]'/);
+  assert.match(h, /APP_VERSION = '1\.8\.[1-9]'/);
 });
 test('GOLD v1.8.2: EA v1.18 WhatsApp + GREEN hisaab (status.grn.wa / log)', () => {
   const L = gkL(), h = readFileSync('gold-killer/index.html', 'utf8');
@@ -153,6 +153,20 @@ test('GOLD v1.8.2: EA v1.18 WhatsApp + GREEN hisaab (status.grn.wa / log)', () =
   assert.ok(x[1].sent); assert.equal(x[1].dur, '2 min 5 sec'); assert.match(x[1].ch, /MT5 ✓ · Telegram ✓ \(dobara\) · WhatsApp ✗/);
   assert.match(x[2].why, /2 min nahi tika/); assert.equal(x[2].dur, '45 sec');
   assert.match(h, /'GREEN hisaab \(aakhri 15\)'/); assert.match(h, /api\.callmebot\.com/);
-  assert.match(h, /APP_VERSION = '1\.8\.2'/);
-  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.2/);
+  assert.match(h, /APP_VERSION = '1\.8\.[2-9]'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.[2-9]/);
+});
+test('GOLD v1.8.3: EA v1.19 — 15 min / 1 TP default, kul $5, START par sirf news ki rok', () => {
+  const h = readFileSync('gold-killer/index.html', 'utf8');
+  assert.match(h, /data-v="15">15m<\/button><button class="chip" data-v="30">30m/);
+  assert.match(h, /if \(cfg\.k15 !== 1\) \{ cfg\.win = 15; cfg\.maxTP = 1; cfg\.k15 = 1;/);
+  // raat / range: app khud nahi rokta, sirf EA status bole (UseNightStop / StartRangeMax chalu) tab
+  assert.match(h, /function nightNow\(\) \{ var st = S\.status; return !!\(st && st\.night && st\.night\.on\); \}/);
+  assert.match(h, /function rangeNow\(\) \{ var st = S\.status; return st && st\.rng && st\.rng\.on \? /);
+  assert.doesNotMatch(h, /L\.nightIST\(nowSec\(\)\)/);
+  // news ki rok wahi
+  assert.match(h, /if \(lk\.on \|\| eaNews\) return modal\('NEWS TIME — trade nahi'/);
+  assert.match(h, /kul <b>\$5<\/b> hote hi sab band/);
+  assert.match(h, /APP_VERSION = '1\.8\.3'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.3/);
 });
