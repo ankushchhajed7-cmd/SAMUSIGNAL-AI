@@ -775,7 +775,7 @@ if (typeof module !== 'undefined') module.exports = SGK;
 <script>
 (function () {
 'use strict';
-var APP_VERSION = '1.8.3';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status; v1.8.2: EA v1.18 WhatsApp + GREEN hisaab; v1.8.3: EA v1.19 15 min / kul $5, START par sirf news ki rok
+var APP_VERSION = '1.8.4';   // v1.5.0: SAMUSIGNAL AI me hi (GK repo se ab sirf data aata hai); v1.5.1: START record; v1.5.2: lamba popup scroll + neeche FAISLA; v1.5.3: asli AVOID kaaran; v1.6.0: raat 12–7 START band + EA loss hadd $1000 (85+ block hataya); v1.7.0: 30 min range $7+ START band + EA v1.15 jodi lot; v1.8.0: EA v1.16 MEL (reducer, chaal gap, TP chhota, 60 min / 1 TP); v1.8.1: EA v1.17 GREEN alert (MT5 push + Telegram) status; v1.8.2: EA v1.18 WhatsApp + GREEN hisaab; v1.8.3: EA v1.19 15 min / kul $5, START par sirf news ki rok; v1.8.4: app bhi raat / range par START nahi rokta (EA v1.20)
 var $ = function (id) { return document.getElementById(id); };
 var L = SGK;
 document.getElementById('ver').textContent = 'v' + APP_VERSION;
@@ -1062,8 +1062,7 @@ function rangeModal(r) {
   beep(330, 200); vib(120);
 }
 function send(kind, extra, label) {
-  if (kind === 'START' && nightNow()) { addLog('START roka: raat 12–7 baje START band', 'r'); return nightModal(); }   // v1.6.0
-  if (kind === 'START' && rangeNow()) { addLog('START roka: 30 min range $' + rangeNow().toFixed(1) + ' ($' + L.START_R30 + '+)', 'r'); return rangeModal(rangeNow()); }   // v1.7.0
+  // v1.8.4 (user bug 11 Dec): app ab raat / range par START nahi rokta — sirf news. EA ka jawab hi aakhri (EA v1.20 me ye rok hai hi nahi)
   if (!token) { if (localStorage.getItem('sgkc_tok')) askPin(); else modal('Token chahiye', '<p>Button chalane ke liye Settings me GitHub token save karo.</p>'); return; }
   if (S.pending && Date.now() - S.pending.at < 90000) { modal('Pichhla command abhi chal raha hai', '<p>EA ne <b>' + esc(S.pending.cmd) + '</b> ka jawab abhi nahi diya. 15–60 second ruko.</p>', [{ t: 'Ruko' }, { t: 'Phir bhi bhejo', c: 'gbtn', f: function () { S.pending = null; send(kind, extra, label); } }]); return; }
   var c = L.cmd(kind, extra, Date.now());
@@ -1080,8 +1079,6 @@ $('startBtn').onclick = function () {
   var lk = L.newsLock(S.nn), eaNews = st && st.news && st.news.block;
   if (lk.on || eaNews) return modal('NEWS TIME — trade nahi', '<p class="r"><b>' + esc(lk.on ? lk.text : (st.news.text || 'News')) + '</b></p><p>Badi news se 30 min pehle aur 30 min baad tak START nahi hota (EA bhi mana karega). News ke baad START karo.</p>', [{ t: 'Theek hai', c: 'gbtn' }]);
   var v = S.verdict || { level: 'RED', msg: 'Data nahi' };
-  if (nightNow()) return nightModal();                     // v1.6.0: raat 12–7 START band
-  if (rangeNow()) return rangeModal(rangeNow());           // v1.7.0: 30 min range $7+ START band
   var go = function () { send('START', { win: cfg.win, maxTP: cfg.maxTP, verdict: v.level, score: v.score }, 'START ' + cfg.win + 'm · ' + cfg.maxTP + ' TP'); };
   var body = '<p>Window <b>' + cfg.win + ' min</b> · Max <b>' + cfg.maxTP + ' TP</b></p>' + (+cfg.win <= 15 ? '<p>BUY + SELL ka kul <b>$5</b> hote hi sab band (15 min ke andar ya baad me)</p>' : '') + '<p>Jaanch: <b class="' + (v.level === 'GREEN' ? 'g' : v.level === 'YELLOW' ? 'a' : 'r') + '">' + v.level + '</b> — ' + esc(v.msg) + '</p>';
   if (v.level === 'RED') body += '<p class="r blink"><b>Risk zyada hai. Phir bhi START?</b></p>';
