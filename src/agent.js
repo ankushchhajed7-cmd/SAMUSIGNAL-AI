@@ -4,10 +4,12 @@
    📊 Analysis: Timeframe ladder (M1–D1) · Market links (correlation) · Session journal
    📍 Levels: price map (candle-time, asli volume nahi) · key zones · stop pools · open gaps (FVG)
    📝 History: Paper / ✋ लिया / Signal log.  MT5 button abhi nahi (paper ke baad tay).
-   Asli score: har engine ki accuracy + final niyam ka record isi pair ki pichhli candles se (agentrules.js). localStorage: sai_ag_* */
-import {LS, keys, series, quotes, feedStatus, feedAllBars} from './data.js';
+   Asli score: har engine ki accuracy + final niyam ka record isi pair ki pichhli candles se (agentrules.js). localStorage: sai_ag_*
+   v1.1.0 (app v1.48.2, user "Final"): record spread + sakht fill ke baad · chune pair ka lamba record (TwelveData 5000 candle) ·
+   3 samooh (x/3) · PAKKA nahi = ⛔ NO TRADE (Setting). */
+import {LS, keys, series, quotes, feedStatus, feedAllBars, longBars} from './data.js';
 import {SPECS, fmt, pipUsd} from './symbols.js';
-import {AG_VERSION, MKTS, SHORT, ENGINES, TFMS, analyzeMarket, profile, keyZones, stopPools, openGaps, ladderRow, alignment, links, sessions, group} from './agentrules.js';
+import {AG_VERSION, MKTS, SHORT, ENGINES, GROUPS, MINREC, FILL_ATR, spOf, TFMS, analyzeMarket, profile, keyZones, stopPools, openGaps, ladderRow, alignment, links, sessions, group} from './agentrules.js';
 import {newTrade, feedTrade, manualClose, livePl, tradeStats} from './patternrules.js';
 
 const $ = id => document.getElementById(id);
@@ -24,7 +26,8 @@ function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.style.d
 const TFS = [['5min', '5m'], ['15min', '15m'], ['1h', '1H']];
 const tfL = tf => (TFS.find(x => x[0] === tf) || [0, tf])[1];
 const MAX_MS = 15 * 60e3;                     /* analysis 15 min tak hi trade layak */
-const CFG0 = {auto: true, expMin: 120, on: {}};
+const CFG0 = {auto: true, expMin: 120, on: {}, noTrade: true};   /* v1.1: noTrade = PAKKA nahi to ⛔ NO TRADE */
+const NT = r => S.cfg.noTrade !== false && r.q !== 'ok';
 const S = {sym: LS.get('ag_sym', 'XAU/USD'), tf: LS.get('ag_tf', '15min'), tab: 'sig', htab: 'paper', lf: 'ALL', cfg: Object.assign({}, CFG0, LS.get('ag_cfg', {})),
   res: {}, bars: {}, h1: {}, at: 0, rtf: '', src: '', busy: false, step: '', trades: LS.get('ag_trades', []), log: LS.get('ag_log', []), live: {}, charts: [],
   lad: null, ladBusy: false, note: ''};
@@ -61,6 +64,16 @@ async function run(){
       H[S.sym] = tf === '1h' ? g.bars : (await series(s, S.sym, '1h', 300, true)).bars;
       src = g.src === 'mt5' ? 'MT5 feed (Exness)' : 'TwelveData (sirf ye pair)';
     }
+    /* v1.1: chune pair ka lamba record (TwelveData 5000 candle, 6 ghante cache) */
+    let ext = null; S.extNote = '';
+    try{
+      S.step = '<span class="spin">◐</span> lamba record (TwelveData 5000 candle)…'; render();
+      const LB = await longBars(s, S.sym, tf), LH = tf === '1h' ? LB : await longBars(s, S.sym, '1h');
+      if(LB && LB.length > 400){
+        const e = analyzeMarket(closedOf(LB, tf, now), closedOf(LH || [], '1h', now), {tf, on: S.cfg.on, sp: spOf(S.sym)});
+        if(!e.err) ext = e;
+      }else if(!s.tdKey) S.extNote = 'TwelveData key nahi — lamba record nahi (sirf MT5 feed ki 250 candle)';
+    }catch(e){ S.extNote = 'lamba record nahi mila: ' + (e.message || e) }
     S.step = '<span class="spin">◐</span> 10 engine vote kar rahe hain…'; render();
     let Q = {}; try{ Q = await quotes(s, Object.keys(B), true) }catch(e){}
     const res = {}, bars = {}, h1 = {};
@@ -68,15 +81,15 @@ async function run(){
       const b = closedOf(B[m], tf, now), hb = closedOf(H[m] || [], '1h', now);
       const px = Q[m] && Q[m].p > 0 ? Q[m].p : (B[m].length ? B[m][B[m].length - 1].c : 0);
       if(px > 0) S.live[m] = px;
-      const r = analyzeMarket(b, hb, {tf, px, on: S.cfg.on});
+      const r = analyzeMarket(b, hb, {tf, px, on: S.cfg.on, sp: spOf(m), ext: m === S.sym ? ext : null});
       if(r.err){ if(m === S.sym) throw new Error(nm(m) + ': ' + r.err); continue }
       res[m] = Object.assign(r, {sym: m, sp: Q[m] ? Q[m].sp : 0}); bars[m] = b; h1[m] = hb;
     }
     S.res = res; S.bars = bars; S.h1 = h1; S.at = now; S.rtf = tf; S.src = src; S.lad = null;
     logSignals(res, now);
     const R = res[S.sym];
-    S.step = `✓ ${hm(now)} · ${esc(src)} · ${Object.keys(res).length} market · ${nm(S.sym)} ${R.dir} LIMIT (${R.agree}/${R.act})`;
-    if(S.cfg.auto){ const t = addTrade('paper', true); if(t) S.step += ' · 🤖 paper me juda' }
+    S.step = `✓ ${hm(now)} · ${esc(src)} · ${Object.keys(res).length} market · ${nm(S.sym)} ${NT(R) ? '⛔ NO TRADE' : R.dir + ' LIMIT'} (samooh ${R.agreeG}/${R.actG})`;
+    if(S.cfg.auto && !NT(R)){ const t = addTrade('paper', true); if(t) S.step += ' · 🤖 paper me juda' }
   }catch(e){
     S.step = `<span style="color:var(--dn)">❌ ${esc(e.message || String(e))}</span>`;
   }finally{ S.busy = false; render() }
@@ -87,7 +100,7 @@ function logSignals(res, now){
     const last = S.log.find(x => x.sym === r.sym);
     if(last && last.dir === r.dir && now - last.t < 30 * 60e3) return;
     const P = r.plan;
-    S.log.unshift({t: now, sym: r.sym, tf: r.tf, dir: r.dir, e: P.entry, sl: P.sl, tp1: P.tp1, tp2: P.tp2, ag: r.agree, act: r.act, q: r.q});
+    S.log.unshift({t: now, sym: r.sym, tf: r.tf, dir: r.dir, e: P.entry, sl: P.sl, tp1: P.tp1, tp2: P.tp2, ag: r.agree, act: r.act, g: r.agreeG, q: r.q, nt: NT(r)});
   });
   S.log = S.log.slice(0, 300); LS.set('ag_log', S.log);
 }
@@ -174,30 +187,36 @@ function drawMap(el){
 const VB = v => v > 0 ? '<span class="vb u">▲</span>' : v < 0 ? '<span class="vb d">▼</span>' : '<span class="vb z">·</span>';
 const accCol = a => a === null ? 'var(--mu2)' : a >= 55 ? 'var(--up)' : a >= 50 ? 'var(--gold)' : 'var(--dn)';
 function finalHtml(r){
-  const sym = r.sym, sp = SPECS[sym], P = r.plan, old = isOld(), usdU = pipUsd(sym, 0.01) / sp.pip, R = r.rec;
+  const sym = r.sym, sp = SPECS[sym], P = r.plan, old = isOld(), usdU = pipUsd(sym, 0.01) / sp.pip, R = r.rec, nt = NT(r);
   const Q = {ok: ['✅ PAKKA — record pass + engine saath', 'var(--up)', 'rgba(47,224,138,0.12)'],
-    weak: ['⚠ KAMZOR — lot chhota ya sirf paper', 'var(--gold)', 'rgba(232,195,90,0.12)'],
+    weak: [nt ? '⚠ KAMZOR — record pass nahi' : '⚠ KAMZOR — lot chhota ya sirf paper', 'var(--gold)', 'rgba(232,195,90,0.12)'],
     few: ['ℹ KAM DATA — record pakka nahi', '#7cc4f0', 'rgba(124,196,240,0.1)']}[r.q];
   const days = R.n ? Math.max(1, Math.round((r.last - R.from) / 864e5)) : 0;
+  const gl = (r.grp || []).map(g => { const G = GROUPS.find(x => x.k === g.k); return `${G.n} ${g.v > 0 ? '▲' : g.v < 0 ? '▼' : '·'}` }).join(' · ');
   return `<div class="pr fit" style="padding:14px">
     <div class="lbl" style="color:var(--gold)">⭐ FINAL TRADE · ${esc(sp.n)} · ${esc(tfL(r.tf))} · ${hm(S.at)}</div>
-    <div style="text-align:center;margin:8px 0 2px"><div class="big" style="color:${vc(r.dir)};font-size:34px">${r.dir === 'BUY' ? '🟢' : '🔴'} ${r.dir} LIMIT</div>
-      <div class="note">Agreement <b style="color:var(--gold)">${r.agree}/${r.act}</b> engine · ulte ${r.against} · asli-wazan se ${r.wpct}% ${r.dir === 'BUY' ? 'upar' : 'neeche'}</div></div>
+    <div style="text-align:center;margin:8px 0 2px">${nt ? `<div class="big" style="color:var(--mu);font-size:34px">⛔ NO TRADE</div>
+      <div class="note">Jhukaav ${r.dir} LIMIT — neeche ka plan <b>sirf dekhne ke liye</b>, record PAKKA nahi</div>` : `<div class="big" style="color:${vc(r.dir)};font-size:34px">${r.dir === 'BUY' ? '🟢' : '🔴'} ${r.dir} LIMIT</div>`}
+      <div class="note">Samooh <b style="color:var(--gold)">${r.agreeG}/${r.actG}</b> saath (${esc(gl)}) · engine ${r.agree}/${r.act} · ulte ${r.against}</div></div>
     <div style="margin-top:8px;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:800;color:${Q[1]};background:${Q[2]};border:1px solid ${Q[1]}">${Q[0]}<div style="font-weight:600;font-size:11.5px;margin-top:2px">${esc(r.qy)}</div></div>
-    <div class="lv lv4"><div class="e">Entry<b class="mono">${fmt(sym, P.entry)}</b></div><div class="s">SL<b class="mono">${fmt(sym, P.sl)}</b></div><div class="t">TP1<b class="mono">${fmt(sym, P.tp1)}</b></div><div class="t">TP2<b class="mono">${fmt(sym, P.tp2)}</b></div></div>
+    <div class="lv lv4"${nt ? ' style="opacity:.5"' : ''}><div class="e">Entry<b class="mono">${fmt(sym, P.entry)}</b></div><div class="s">SL<b class="mono">${fmt(sym, P.sl)}</b></div><div class="t">TP1<b class="mono">${fmt(sym, P.tp1)}</b></div><div class="t">TP2<b class="mono">${fmt(sym, P.tp2)}</b></div></div>
     <div class="note" style="margin-top:6px">Live ${fmt(sym, r.px)} · ${P.lvl ? 'entry support / resistance (swing) ke paas' : 'entry 0.5 ATR pullback par'} · 0.01 lot: SL −$${(P.risk * usdU).toFixed(2)} · TP1 +$${(P.risk * usdU).toFixed(2)} · TP2 +$${(2 * P.risk * usdU).toFixed(2)}${r.sp ? ' · spread ' + r.sp : ''}</div>
     <div class="mini big" id="agMap" style="height:300px"></div>
-    <div class="alert g" style="margin-top:8px;line-height:1.6"><b>📊 Isi niyam ka asli record</b> — ${esc(sp.n)} ${esc(tfL(r.tf))}, pichhli ${r.n} candle${days ? ' (~' + days + ' din)' : ''}<br>
-      ${R.n ? `Jab bhi ye 10 engine is tarah jude: <b>${R.n} trade · jeet ${R.pct}% (TP1) · औसत ${sg(R.R)}R</b> · TP2 tak ${R.tp2}<br>
-      Agreement ke hisaab: ${R.bk.filter(x => x.n).map(x => `${x.l}: ${x.n} trade ${x.pct}%`).join(' · ')}` : 'Pichhli candles me poora trade nahi bana — record nahi.'}<br>
-      <span style="color:var(--mu)">Spread nahi gina. Kam din ka data — bada backtest SAMU Backtest Lab me hoga.</span></div>
+    <div class="alert g" style="margin-top:8px;line-height:1.6"><b>📊 Isi niyam ka asli record</b> — ${esc(sp.n)} ${esc(tfL(r.tf))}, ${r.recLong ? 'TwelveData' : 'MT5 feed'} ki pichhli ${r.recN} candle${days ? ' (~' + days + ' din)' : ''}<br>
+      ${R.n ? `Jab bhi ye niyam chala: <b>${R.n} trade · jeet ${R.pct}% (TP1) · औसत ${sg(R.R)}R</b> · TP2 tak ${R.tp2}<br>
+      Samooh saath: ${R.bk.filter(x => x.n).map(x => `${x.l}: ${x.n} trade ${x.pct}% ${sg(x.R)}R`).join(' · ')}` : 'Pichhli candles me poora trade nahi bana — record nahi.'}<br>
+      <span style="color:var(--mu)">Spread ${spOf(sym)} gina · LIMIT tabhi bhara jab bhaav ${FILL_ATR} ATR aage gaya (sirf chhoo kar laute = nahi bhara) · PAKKA = ${MINREC}+ trade, jeet 55%+, औसत +0.1R+, 2/3 samooh.${r.recLong ? '' : ' ' + esc(S.extNote || 'Lamba record sirf chune pair ka — is pair par ANALYSIS dobara dabao.')}</span></div>
     ${old ? '<div class="alert g" style="margin-top:8px">⏱ Ye analysis 15 min se purana hai — trade ke liye dobara ANALYSIS karo.</div>' : ''}
-    <div class="btns" style="margin-top:10px"><button class="btn ghost" id="aPaper" ${old ? 'disabled' : ''}>📝 Paper trade</button>
+    <div class="btns" style="margin-top:10px"><button class="btn ghost" id="aPaper" ${old ? 'disabled' : ''}>📝 ${nt ? 'Phir bhi paper' : 'Paper trade'}</button>
       <button class="btn blue" id="aReal" ${old ? 'disabled' : ''}>✋ मैंने ट्रेड लिया</button></div>
     <div class="note" style="margin-top:6px">🔒 MT5 button abhi nahi — pehle 20–25 paper trade dekh kar tay karenge. LIMIT ${S.cfg.expMin / 60} ghante me na bhare to "nahi bhara".</div></div>`;
 }
 function whyHtml(r){
-  return `<div class="card"><h3>🧠 Kyun — 10 engine ka vote</h3>
+  const gH = (r.grp || []).map(g => { const G = GROUPS.find(x => x.k === g.k), with_ = g.v && ((g.v > 0) === (r.dir === 'BUY'));
+    return `<div class="ev">${VB(g.v)}<div><b style="font-size:13px">${esc(G.ic)} ${esc(G.n)}</b> <span class="note">(${G.e.length} engine)</span>${g.v ? (with_ ? ' <span class="note" style="color:var(--up)">saath</span>' : ' <span class="note" style="color:var(--dn)">ulta</span>') : ''}</div><div></div></div>` }).join('');
+  return `<div class="card"><h3>🧩 3 samooh — ek samooh = ek raay</h3>${gH}
+    <div class="note" style="margin-top:6px">Trend wale 7 engine (Trend, Bada Trend, Momentum, MACD, Structure, Breakout, Session) asal me ek hi baat naapte hain — isliye unki ek hi raay gini jaati hai.</div></div>
+    <div class="card"><h3>🧠 Kyun — 10 engine ka vote</h3>
     ${r.eng.map(e => { const E = ENGINES.find(x => x.k === e.k), with_ = e.v && ((e.v > 0) === (r.dir === 'BUY'));
       return `<div class="ev" style="${e.off ? 'opacity:.4' : ''}">${VB(e.v)}<div><b style="font-size:13px">${esc(E.ic)} ${esc(E.n)}</b>${e.v ? (with_ ? ' <span class="note" style="color:var(--up)">saath</span>' : ' <span class="note" style="color:var(--dn)">ulta</span>') : ''}
         <div class="note">${e.off ? 'Setting me OFF' : esc(e.why)}</div></div>
@@ -211,21 +230,22 @@ function matrixHtml(){
   return `<div class="card" style="padding:12px 8px"><h3 style="padding-left:4px">🧮 Engine Matrix · ${esc(tfL(S.rtf))}</h3>
     <table class="mx"><tr><th></th>${ms.map(m => `<th class="${m === S.sym ? 'sel' : ''}" data-pick="${esc(m)}">${esc(SHORT[m])}</th>`).join('')}</tr>
     ${ENGINES.map(E => `<tr><td class="nm">${esc(E.ic)} ${esc(E.n)}</td>${ms.map(m => cell((S.res[m].eng.find(x => x.k === E.k) || {}).v, m)).join('')}</tr>`).join('')}
-    <tr class="fin"><td class="nm" style="color:var(--gold)">FINAL</td>${ms.map(m => { const r = S.res[m]; return `<td class="${r.dir === 'BUY' ? 'u' : 'd'}${m === S.sym ? ' sel' : ''}" data-pick="${esc(m)}">${r.dir === 'BUY' ? '▲' : '▼'}<br>${r.agree}/${r.act}</td>` }).join('')}</tr></table>
-    <div class="note" style="margin-top:6px;padding-left:4px">Upar market ka naam ya FINAL dabao = wo market chuno.</div></div>`;
+    <tr class="fin"><td class="nm" style="color:var(--gold)">FINAL</td>${ms.map(m => { const r = S.res[m], nt = NT(r); return `<td class="${nt ? 'z' : r.dir === 'BUY' ? 'u' : 'd'}${m === S.sym ? ' sel' : ''}" data-pick="${esc(m)}">${nt ? '⛔' : r.dir === 'BUY' ? '▲' : '▼'}<br>${r.agreeG}/${r.actG}</td>` }).join('')}</tr></table>
+    <div class="note" style="margin-top:6px;padding-left:4px">Upar market ka naam ya FINAL dabao = wo market chuno. FINAL ke neeche = samooh saath (x/3). ⛔ = record PAKKA nahi.</div></div>`;
 }
 function marketsHtml(){
   const ms = MKTS.filter(m => S.res[m]); if(ms.length < 2) return '';
   const qi = {ok: '✅', weak: '⚠', few: 'ℹ'};
   return `<div class="card"><h3>🗂 Saare market</h3>${ms.map(m => { const r = S.res[m];
-    return `<div class="mk" data-pick="${esc(m)}" style="cursor:pointer"><b>${esc(nm(m))}</b><span style="color:${vc(r.dir)};font-weight:800">${r.dir === 'BUY' ? '▲' : '▼'} ${r.dir} LIMIT <span class="note">${fmt(m, r.plan.entry)}</span></span>
-      <span class="note">${r.agree}/${r.act}</span><span>${qi[r.q]} ${r.rec.n ? r.rec.pct + '%' : '—'}</span></div>` }).join('')}
-    <div class="note" style="margin-top:6px">% = us market par isi niyam ki pichhli jeet (TP1). ✅ pakka · ⚠ kamzor · ℹ kam data.</div></div>`;
+    return `<div class="mk" data-pick="${esc(m)}" style="cursor:pointer"><b>${esc(nm(m))}</b>${NT(r) ? `<span style="color:var(--mu);font-weight:800">⛔ NO TRADE <span class="note">jhukaav ${r.dir}</span></span>`
+      : `<span style="color:${vc(r.dir)};font-weight:800">${r.dir === 'BUY' ? '▲' : '▼'} ${r.dir} LIMIT <span class="note">${fmt(m, r.plan.entry)}</span></span>`}
+      <span class="note">${r.agreeG}/${r.actG}</span><span>${qi[r.q]} ${r.rec.n ? r.rec.pct + '%' : '—'}</span></div>` }).join('')}
+    <div class="note" style="margin-top:6px">% = us market par isi niyam ki pichhli jeet (TP1, spread ke baad). ✅ pakka · ⚠ kamzor · ℹ kam data. Lamba record sirf chune pair ka — baaki market ka record chhota (ℹ).</div></div>`;
 }
 function sigHtml(){
   const r = S.res[S.sym];
   let h = `<div class="wrap"><button class="btn gold" id="aRun" style="width:100%;height:54px;font-size:17px;letter-spacing:2px" ${S.busy ? 'disabled' : ''}>🔍 ANALYSIS</button>
-    <div class="note mono" style="text-align:center">${S.step || '10 engine · 8 market · MT5 feed (Exness) ki band candles'}</div>`;
+    <div class="note mono" style="text-align:center">${S.step || '10 engine · 3 samooh · 8 market · MT5 feed + TwelveData lamba record'}</div>`;
   if(!r){
     h += `<div class="card"><div class="empty">Pair aur TF chuno, phir <b>🔍 ANALYSIS</b> dabao.<br>10 engine vote karenge, aur sabse upar <b>sirf EK final trade</b> milega (BUY / SELL LIMIT + Entry, SL, TP1, TP2), saath me har engine ka asli record.</div></div>`;
     if(S.at && S.rtf === S.tf) h += `<div class="card"><div class="note">${esc(nm(S.sym))} ka data is analysis me nahi mila (MT5 feed me ye pair nahi?).</div></div>`;
@@ -343,7 +363,7 @@ function logHtml(){
   const L = S.log.filter(x => S.lf === 'ALL' || x.sym === S.lf);
   return `<div class="card" style="padding:10px"><div class="chips2">${['ALL', ...MKTS].map(m => `<button class="chip ${S.lf === m ? 'on' : ''}" data-lf="${esc(m)}">${m === 'ALL' ? 'All' : esc(nm(m))}</button>`).join('')}</div></div>
     <div class="card" style="padding:10px 8px">${L.length ? `<table class="mono" style="font-size:11px"><tr><th>Samay</th><th>Market</th><th>Side</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th></tr>
-      ${L.slice(0, 100).map(x => `<tr><td>${DT(x.t)}</td><td>${esc(nm(x.sym))}</td><td style="color:${vc(x.dir)};font-weight:800">${x.dir}<span class="note"> ${x.ag}/${x.act}</span></td>
+      ${L.slice(0, 100).map(x => `<tr><td>${DT(x.t)}</td><td>${esc(nm(x.sym))}</td><td style="color:${x.nt ? 'var(--mu)' : vc(x.dir)};font-weight:800">${x.nt ? '⛔ ' : ''}${x.dir}<span class="note"> ${x.g !== undefined ? x.g + '/3' : x.ag + '/' + x.act}</span></td>
         <td>${fmt(x.sym, x.e)}</td><td>${fmt(x.sym, x.sl)}</td><td>${fmt(x.sym, x.tp1)}</td><td>${fmt(x.sym, x.tp2)}</td></tr>`).join('')}</table>
       <div class="note" style="margin-top:6px">Har ANALYSIS ka final (har market). Wahi market + wahi disha 30 min me dobara nahi likha jaata. <button id="logClr" style="background:none;border:0;color:#ff8a95;font-size:10px;font-weight:800">LOG SAAF</button></div>`
       : '<div class="empty">Abhi koi signal nahi — ANALYSIS karo.</div>'}</div>`;
@@ -358,7 +378,8 @@ function histHtml(){
 function setHtml(){
   const c = S.cfg, seg = (k, vals, lab) => `<div class="seg">${vals.map(v => `<button data-set="${k}" data-v="${v}" class="${c[k] === v ? 'on' : ''}">${lab ? lab(v) : v}</button>`).join('')}</div>`;
   return `<div class="wrap"><div class="card set">
-      <div class="tg"><span class="sg">🤖 Auto Paper<small>Har ANALYSIS ka chune pair ka FINAL apne aap paper me</small></span><input type="checkbox" id="sAuto" ${c.auto ? 'checked' : ''}></div>
+      <div class="tg"><span class="sg">⛔ NO TRADE dikhao<small>Record PAKKA nahi (✅) to trade ki jagah NO TRADE · Auto Paper bhi nahi</small></span><input type="checkbox" id="sNT" ${c.noTrade !== false ? 'checked' : ''}></div>
+      <div class="tg"><span class="sg">🤖 Auto Paper<small>Har ANALYSIS ka chune pair ka FINAL apne aap paper me (NO TRADE par nahi)</small></span><input type="checkbox" id="sAuto" ${c.auto ? 'checked' : ''}></div>
       <div><div class="sg">LIMIT kitni der tak rahe<small>Itne time me nahi bhara to "nahi bhara" (paper + record)</small></div>${seg('expMin', [60, 120, 240], v => v / 60 + ' घं')}</div></div>
     <div class="card"><h3>🧠 Engine ON / OFF</h3>
       ${ENGINES.map(e => `<label class="tg"><span>${esc(e.ic)} ${esc(e.n)} <span class="note">· ${esc(e.s)}</span></span><input type="checkbox" data-eng="${e.k}" ${c.on[e.k] === false ? '' : 'checked'}></label>`).join('')}
@@ -366,9 +387,10 @@ function setHtml(){
     <div class="card"><h3>ℹ Kaise kaam karta hai</h3><div class="note" style="line-height:1.7">
       1) Har engine har band candle par ▲ / ▼ / · deta hai.<br>
       2) Engine ki accuracy = isi pair ki pichhli candles me vote ke kuch candle baad (15m / 1H par 4 candle, 5m par 6) bhaav usi taraf gaya ya nahi — sirf us waqt tak ka data (aage ka nahi).<br>
-      3) Wazan: 50% se kam = 0, 60% = 1, 70%+ = 2. Wazan wale vote jod kar disha.<br>
+      3) Wazan: 50% se kam = 0, 60% = 1, 70%+ = 2. Har samooh (Trend 7 · Palat 1 · Level / Candle 2) ka wazan wala jod = us samooh ki ek raay; 3 raay jod kar disha.<br>
       4) Trade: BUY LIMIT paas ke support par (SELL LIMIT resistance par), SL ~1 ATR, TP1 = 1R, TP2 = 2R.<br>
-      5) Yahi niyam pichhli candles par chala kar record — wahi ✅ / ⚠ / ℹ.</div></div>
+      5) Yahi niyam pichhli candles par chala kar record — spread gin kar, LIMIT tabhi bhara jab bhaav ${FILL_ATR} ATR aage gaya. Chune pair ka record TwelveData ki 5000 candle se (1 credit, 6 ghante yaad).<br>
+      6) ✅ PAKKA = ${MINREC}+ trade, jeet 55%+, औसत +0.1R+, kam se kam 2/3 samooh saath. Warna ⛔ NO TRADE.</div></div>
     <div class="note" style="text-align:center">AGENT v${AG_VERSION}</div></div>`;
 }
 
@@ -407,6 +429,7 @@ function bind(){
   if($('lClr')) $('lClr').onclick = () => { const k = S.htab; if(!confirm((k === 'real' ? 'Saare "लिया" record' : 'Saare paper trade') + ' saaf karein?')) return; S.trades = S.trades.filter(x => x.kind !== k); const c = LS.get('ag_expN', {}); delete c[k]; LS.set('ag_expN', c); saveTrades(); render() };
   document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set, v = b.dataset.v; S.cfg[k] = isNaN(+v) ? v : +v; saveCfg(); render() });
   if($('sAuto')) $('sAuto').onchange = e => { S.cfg.auto = e.target.checked; saveCfg() };
+  if($('sNT')) $('sNT').onchange = e => { S.cfg.noTrade = e.target.checked; saveCfg(); render() };
   document.querySelectorAll('[data-eng]').forEach(c => c.onchange = () => { S.cfg.on[c.dataset.eng] = c.checked; saveCfg() });
 }
 function clock(){ const c = $('clock'); if(c) c.innerHTML = `<b>${hm(Date.now())}</b><br>IST` }

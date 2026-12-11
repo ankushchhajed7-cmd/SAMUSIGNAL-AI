@@ -3,10 +3,15 @@
    10 alag-alag type ke engine (trend, momentum, structure, breakout, reversal, levels, session, candle…) har market par ▲ / ▼ / · vote dete hain.
    NAKLI score nahi: har engine ki ASLI accuracy isi pair ki pichhli candles se (walk-forward — sirf us waqt tak ka data),
    aur final trade (BUY LIMIT / SELL LIMIT, Entry / SL / TP1 / TP2) ka niyam bhi pichhli candles par chala kar uska record.
-   Hamesha EK final trade (NO TRADE nahi) — saath me quality: ✅ PAKKA / ⚠ KAMZOR / ℹ KAM DATA. */
+   Hamesha EK final trade (NO TRADE nahi) — saath me quality: ✅ PAKKA / ⚠ KAMZOR / ℹ KAM DATA.
+   v1.1.0 (app v1.48.2, user "Final" 11 Dec 2026 — audit: gold 101 din par v1.0 ka faisla ghaate me, PAKKA bhi):
+   (1) record IMAANDAR: spread gina (BUY ask par bhare / SELL ask par band) + LIMIT tabhi bhara jab bhaav 0.1 ATR aage gaya (sirf chhoo kar laute = nahi bhara)
+   (2) lamba record (chune pair ka TwelveData 5000 candle) — PAKKA tabhi jab 50+ trade ka record pass ho
+   (3) 10 engine = 3 SAMOOH (Trend 7 · Palat 1 · Level/Candle 2): "7/10" ek hi baat 7 baar thi; ab disha + agreement samooh se (x/3)
+   (4) PAKKA nahi = ⛔ NO TRADE (Setting se band ho sakta hai). */
 import {ema, atrSeries} from './engine.js';
 
-export const AG_VERSION = '1.0.0';
+export const AG_VERSION = '1.1.0';
 export const MKTS = ['XAU/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF', 'USD/CAD', 'AUD/USD', 'NZD/USD'];
 export const SHORT = {'XAU/USD': 'XAU', 'EUR/USD': 'EUR', 'GBP/USD': 'GBP', 'USD/JPY': 'JPY', 'USD/CHF': 'CHF', 'USD/CAD': 'CAD', 'AUD/USD': 'AUD', 'NZD/USD': 'NZD'};
 export const ENGINES = [
@@ -27,6 +32,16 @@ export const HZ = {'5min': 6, '15min': 4, '1h': 4};             /* engine sahi /
 export const PEND = {'5min': 24, '15min': 8, '1h': 4};          /* LIMIT 2 ghante me na bhare = nahi bhara */
 export const HOLD = {'5min': 288, '15min': 96, '1h': 24};       /* bhara trade 24 ghante tak (paper jaisa) */
 export const WARM = 60;
+/* v1.1: 3 samooh — ek samooh = ek raay */
+export const GROUPS = [
+  {k: 'trend', ic: '📈', n: 'Trend', e: ['trend', 'htf', 'mom', 'macd', 'struct', 'brk', 'sess']},
+  {k: 'rev', ic: '🔄', n: 'Palat', e: ['rev']},
+  {k: 'lc', ic: '🧱', n: 'Level / Candle', e: ['lvl', 'candle']}
+];
+export const MINREC = 50;                                       /* PAKKA ke liye record me kam se kam itne trade */
+export const FILL_ATR = 0.1;                                    /* LIMIT bhara = bhaav entry se itne ATR aage gaya */
+/* record ka spread (Exness standard jaisa, bhaav me). Live spread pal-pal badalta — record ke liye ye tay */
+export const spOf = sym => sym === 'XAU/USD' ? 0.25 : /JPY/.test(sym) ? 0.012 : 0.00012;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sgn = v => v > 0 ? 1 : v < 0 ? -1 : 0;
@@ -180,9 +195,15 @@ export function decide(V, st, on = {}){
     sc += e.v * w; ws += w;
   }
   const tb = (V.find(e => e.k === 'htf') || {}).v || (V.find(e => e.k === 'trend') || {}).v || 0;
-  const dir = sc > 1e-9 ? 'BUY' : sc < -1e-9 ? 'SELL' : up > dn ? 'BUY' : dn > up ? 'SELL' : tb < 0 ? 'SELL' : 'BUY';
-  const agree = dir === 'BUY' ? up : dn, against = dir === 'BUY' ? dn : up;
-  return {dir, agree, against, act, score: r2(sc), wpct: ws > 0 ? Math.round(Math.abs(sc) / ws * 100) : 0};
+  /* v1.1: har samooh ka wazan wala jod = us samooh ki ek raay; disha = samooh ki raay ka jod (barabar ho to purana niyam) */
+  const G = GROUPS.map(g => { let s = 0, n = 0;
+    for(const e of V){ if(!g.e.includes(e.k) || on[e.k] === false) continue; n++; s += e.v * wOf(st[e.k]) }
+    return {k: g.k, v: Math.abs(s) < 1e-9 ? 0 : sgn(s), n} });
+  const gs = G.reduce((p, g) => p + g.v, 0);
+  const dir = gs > 0 ? 'BUY' : gs < 0 ? 'SELL' : sc > 1e-9 ? 'BUY' : sc < -1e-9 ? 'SELL' : up > dn ? 'BUY' : dn > up ? 'SELL' : tb < 0 ? 'SELL' : 'BUY';
+  const agree = dir === 'BUY' ? up : dn, against = dir === 'BUY' ? dn : up, sd = dir === 'BUY' ? 1 : -1;
+  return {dir, agree, against, act, score: r2(sc), wpct: ws > 0 ? Math.round(Math.abs(sc) / ws * 100) : 0,
+    grp: G, agreeG: G.filter(g => g.v === sd).length, againstG: G.filter(g => g.v === -sd).length, actG: G.filter(g => g.n).length};
 }
 
 /* ---------- LIMIT plan: BUY = neeche support par, SELL = upar resistance par ---------- */
@@ -198,24 +219,27 @@ export function planAt(X, i, dir, px){
 }
 
 /* ---------- ek trade pichhli candles par: PENDING -> bhara -> TP1 / SL / 24 ghante ---------- */
-export function simTrade(b, i, P, pend, hold){
-  const s = P.dir === 'BUY' ? 1 : -1; let f = -1;
+/* v1.1: o = {sp, fb}. Candles = BID. BUY ask (bid + sp) par bharta, bid par band; SELL bid par bharta, ask par band.
+   fb = LIMIT bharne ke liye bhaav entry se itna aage jaaye (sirf chhoo kar laute = nahi bhara). sp = fb = 0 -> v1.0 jaisa */
+export function simTrade(b, i, P, pend, hold, o = {}){
+  const s = P.dir === 'BUY' ? 1 : -1, sp = o.sp || 0, fb = o.fb || 0, ex = s < 0 ? sp : 0; let f = -1;
   for(let k = i + 1; k < b.length; k++){
-    const x = b[k];
+    const x = b[k], el = x.l + ex, eh = x.h + ex;
     if(f < 0){
       if(k > i + pend) return {res: 'NOFILL', R: 0, endI: k - 1};
-      if(s > 0 ? x.l <= P.entry : x.h >= P.entry){ f = k; if(s > 0 ? x.l <= P.sl : x.h >= P.sl) return {res: 'SL', R: -1, endI: k, fillI: k} }
+      if(s > 0 ? x.l + sp <= P.entry - fb : x.h >= P.entry + fb){ f = k; if(s > 0 ? el <= P.sl : eh >= P.sl) return {res: 'SL', R: -1, endI: k, fillI: k} }
       continue;
     }
-    if(s > 0 ? x.l <= P.sl : x.h >= P.sl) return {res: 'SL', R: -1, endI: k, fillI: f};
-    if(s > 0 ? x.h >= P.tp1 : x.l <= P.tp1) return {res: 'TP', R: 1, endI: k, fillI: f, tp2: s > 0 ? x.h >= P.tp2 : x.l <= P.tp2};
-    if(k - f >= hold) return {res: 'TIME', R: r2(s * (x.c - P.entry) / P.risk), endI: k, fillI: f};
+    if(s > 0 ? el <= P.sl : eh >= P.sl) return {res: 'SL', R: -1, endI: k, fillI: f};
+    if(s > 0 ? eh >= P.tp1 : el <= P.tp1) return {res: 'TP', R: 1, endI: k, fillI: f, tp2: s > 0 ? eh >= P.tp2 : el <= P.tp2};
+    if(k - f >= hold) return {res: 'TIME', R: r2(s * (x.c + ex - P.entry) / P.risk), endI: k, fillI: f};
   }
   return {res: f < 0 ? 'PEND' : 'OPEN', R: 0, endI: b.length - 1};
 }
 
 /* ---------- ek market ka poora analysis ---------- */
-export function analyzeMarket(b, hb, {tf = '15min', px = 0, on = {}} = {}){
+/* opts: sp = record ka spread (bhaav me), strict = sakht fill (0.1 ATR), ext = lamba analysis (TwelveData) — uska wazan (st) + record */
+export function analyzeMarket(b, hb, {tf = '15min', px = 0, on = {}, sp = 0, strict = true, ext = null} = {}){
   const X = prep(b, hb, tf), n = X.n;
   if(n < WARM + 40) return {err: `Sirf ${n} candle — kam se kam ${WARM + 40} chahiye`};
   const H = HZ[tf] || 4, st = Object.fromEntries(ENGINES.map(e => [e.k, {h: 0, m: 0}])), VV = [], trades = [];
@@ -226,35 +250,37 @@ export function analyzeMarket(b, hb, {tf = '15min', px = 0, on = {}} = {}){
     if(j >= WARM){ const mv = X.c[i] - X.c[j];
       if(Math.abs(mv) > 0.1 * X.a[j]) VV[j].forEach(e => { if(e.v) (sgn(mv) === e.v ? st[e.k].h++ : st[e.k].m++) }) }
     if(simOn && i < n - 1 && i > busy && i >= WARM + 30){
-      const d = decide(VV[i], st, on), P = planAt(X, i, d.dir, X.c[i]), r = simTrade(b, i, P, PEND[tf] || 8, HOLD[tf] || 96);
-      if(r.res === 'TP' || r.res === 'SL' || r.res === 'TIME'){ trades.push({i, t: b[i].t, dir: d.dir, agree: d.agree, res: r.res, R: r.R, tp2: !!r.tp2}); busy = r.endI }
+      const d = decide(VV[i], st, on), P = planAt(X, i, d.dir, X.c[i]), r = simTrade(b, i, P, PEND[tf] || 8, HOLD[tf] || 96, {sp, fb: strict ? FILL_ATR * X.a[i] : 0});
+      if(r.res === 'TP' || r.res === 'SL' || r.res === 'TIME'){ trades.push({i, t: b[i].t, dir: d.dir, agree: d.agree, agreeG: d.agreeG, res: r.res, R: r.R, tp2: !!r.tp2}); busy = r.endI }
       else if(r.res === 'NOFILL') busy = r.endI;
       else simOn = false;                                    /* aage data nahi — trade ka hisaab yahin tak */
     }
   }
-  const i = n - 1, V = VV[i], d = decide(V, st, on), P = planAt(X, i, d.dir, px);
+  const W = ext && ext.st ? ext.st : st;                       /* v1.1: lamba data ho to wazan usi ka */
+  const i = n - 1, V = VV[i], d = decide(V, W, on), P = planAt(X, i, d.dir, px);
   /* LIMIT hamesha bhaav ke sahi taraf (BUY neeche, SELL upar) */
   const s = d.dir === 'BUY' ? 1 : -1, live = px > 0 ? px : X.c[i];
   if(s * (live - P.entry) < 0.1 * P.a){ const sh = P.entry - (live - s * 0.1 * P.a); P.entry -= sh; P.sl -= sh; P.tp1 -= sh; P.tp2 -= sh; P.lvl = null }
-  const eng = ENGINES.map(E => { const v = V.find(x => x.k === E.k), S = st[E.k], nn = S.h + S.m;
+  const eng = ENGINES.map(E => { const v = V.find(x => x.k === E.k), S = W[E.k], nn = S.h + S.m;
     return {k: E.k, v: on[E.k] === false ? 0 : v.v, off: on[E.k] === false, why: v.why, n: nn, acc: nn ? Math.round(S.h / nn * 100) : null, w: r2(wOf(S))} });
-  const rec = recOf(trades);
+  const own = recOf(trades), rec = ext && ext.rec ? ext.rec : own;
   return {at: Date.now(), tf, px: live, a: X.a[i], last: b[i].t, n, dir: d.dir, agree: d.agree, against: d.against, act: d.act, score: d.score, wpct: d.wpct,
-    eng, plan: P, rec, ...quality(rec, d), H};
+    grp: d.grp, agreeG: d.agreeG, againstG: d.againstG, actG: d.actG, sp, strict,
+    eng, plan: P, rec, recN: ext && ext.rec ? ext.n : n, recLong: !!(ext && ext.rec), ...quality(rec, d), H, st};
 }
-/* quality: record pass + kam se kam 5 engine saath + us agreement ka record ghaate ka nahi = ✅ ok */
+/* quality (v1.1): record 50+ trade + pass (spread ke baad) + kam se kam 2/3 samooh saath + us samooh-agreement ka record ghaate ka nahi = ✅ ok */
 export function quality(rec, d){
-  if(rec.n < 10) return {q: 'few', qy: `pichhle sirf ${rec.n} trade`};
-  if(!(rec.pct >= 55 && rec.R >= 0.1)) return {q: 'weak', qy: `niyam ka record ${rec.pct}% · ${rec.R >= 0 ? '+' : ''}${rec.R}R`};
-  if(d.agree < 5) return {q: 'weak', qy: `sirf ${d.agree}/${d.act} engine saath`};
-  const bk = rec.bk.find(x => { const [lo, hi] = x.l.split('–').map(Number); return d.agree >= lo && d.agree <= hi });
-  if(bk && bk.n >= 5 && bk.R < 0) return {q: 'weak', qy: `${bk.l} agreement ka record ghaate ka (${bk.R}R)`};
-  return {q: 'ok', qy: `${rec.pct}% · ${rec.R >= 0 ? '+' : ''}${rec.R}R · ${d.agree}/${d.act} saath`};
+  if(rec.n < MINREC) return {q: 'few', qy: `record me sirf ${rec.n} trade — PAKKA ke liye ${MINREC}+ chahiye`};
+  if(!(rec.pct >= 55 && rec.R >= 0.1)) return {q: 'weak', qy: `niyam ka record ${rec.pct}% · ${rec.R >= 0 ? '+' : ''}${rec.R}R (spread ke baad)`};
+  if(d.agreeG < 2) return {q: 'weak', qy: `sirf ${d.agreeG}/${d.actG} samooh saath`};
+  const bk = rec.bk.find(x => x.g === d.agreeG);
+  if(bk && bk.n >= 10 && bk.R < 0) return {q: 'weak', qy: `${bk.l} samooh saath wala record ghaate ka (${bk.R}R)`};
+  return {q: 'ok', qy: `${rec.n} trade · ${rec.pct}% · ${rec.R >= 0 ? '+' : ''}${rec.R}R · ${d.agreeG}/${d.actG} samooh saath`};
 }
 export function recOf(T){
   const n = T.length, w = T.filter(x => x.R > 0).length, R = n ? r2(T.reduce((p, x) => p + x.R, 0) / n) : 0;
-  const bk = [[0, 4, '0–4'], [5, 6, '5–6'], [7, 8, '7–8'], [9, 10, '9–10']].map(([lo, hi, l]) => { const s = T.filter(x => x.agree >= lo && x.agree <= hi), sw = s.filter(x => x.R > 0).length;
-    return {l, n: s.length, pct: s.length ? Math.round(sw / s.length * 100) : null, R: s.length ? r2(s.reduce((p, x) => p + x.R, 0) / s.length) : null} });
+  const bk = [1, 2, 3].map(g => { const s = T.filter(x => (x.agreeG || 0) === g || (g === 1 && !x.agreeG)), sw = s.filter(x => x.R > 0).length;   /* v1.1: samooh saath (0 = barabar, 1 me gina) */
+    return {g, l: g + '/3', n: s.length, pct: s.length ? Math.round(sw / s.length * 100) : null, R: s.length ? r2(s.reduce((p, x) => p + x.R, 0) / s.length) : null} });
   return {n, w, pct: n ? Math.round(w / n * 100) : 0, R, tp2: T.filter(x => x.tp2).length, from: n ? T[0].t : 0, bk};
 }
 
