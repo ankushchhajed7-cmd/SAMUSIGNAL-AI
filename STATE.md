@@ -1,5 +1,18 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.48.2 — 🤖 AGENT v1.1.0: imaandar record + 3 samooh + ⛔ NO TRADE (11 Dec 2026, user "Final")
+- Audit (user: "faisla fake hai ya sach me analysis?"): analysis asli (koi random / nakli number nahi), par gold M1 101 din par app jaisa chala kar (har faisle par pichhli 300 candle):
+  v1.0 ka faisla ghaate me — 15m 702 trade, jeet 47%, −0.10R spread ke baad; ✅ PAKKA bhi −0.15R (64 trade); 5m −0.08R; 1H +0.02R. Ulti disha usi plan se +0.15 / +0.24 / +0.42R (sakht fill + spread ke baad 15m ~+0.14R, 5m ~0) — sirf vichar, Lab me alag jaanch (forex data chahiye).
+- Kamiyaan mili: 10 me se 7 engine trend hi naapte (7/10 = ek baat 7 baar); record sirf 300 candle (~20 trade); spread nahi gina; LIMIT chhoote hi bhara maana; hamesha trade (NO TRADE nahi).
+- v1.1.0 (`src/agentrules.js`, `src/agent.js`, `src/data.js` `longBars`):
+  (1) record me spread (XAU 0.25, JPY 0.012, baaki 0.00012; `spOf`) — BUY ask par bhare, SELL ask par band; LIMIT tabhi bhara jab bhaav 0.1 ATR aage gaya (`FILL_ATR`). `simTrade(..., {sp, fb})`.
+  (2) chune pair ka lamba record: TwelveData 5000 band candle (TF + 1H, 1 credit har ek), 6 ghante localStorage `sai_ag_long_<tf>`; wazan (st) + record usi se (`analyzeMarket(..., {ext})`). Baaki market chhota record (ℹ).
+  (3) 3 SAMOOH: Trend (trend, htf, mom, macd, struct, brk, sess) · Palat (rev) · Level / Candle (lvl, candle); samooh = wazan wala jod ka sign; disha = samooh raay ka jod. Agreement x/3, record bucket 1/3 · 2/3 · 3/3.
+  (4) PAKKA = 50+ trade (`MINREC`), jeet 55%+, औसत +0.1R+ (spread ke baad), 2/3 samooh saath, us bucket ka record (10+) ghaate ka nahi. Warna ⛔ NO TRADE (Setting `noTrade` default ON) — plan sirf dekhne ko, Auto Paper nahi. Matrix / list / log me ⛔.
+- Backtest v1.1 (gold, lamba record 5000 candle, test 66 din 15m / 77 din 5m): ek bhi PAKKA nahi bana → sab NO TRADE (un trade ka nateeja: 15m −0.19R, 5m −0.14R). Yani abhi gold par ye niyam trade nahi deta — sahi bachaav.
+- Tests 123 pass (4 naye). Playwright + nakli feed / TwelveData par page jaancha (NO TRADE card, samooh, record, setting, log). Version 1.48.2.
+- Baaki: SL/TP bot tabhi jab koi niyam lambe data par spread ke baad dono aadhe me plus; "ulti disha" + forex Lab me; Data Feed EA Bars_N 250 se badhana (vichar).
+
 ## v1.48.1 — 🥇 GOLD: 15 min / 1 TP (kul $5) + START par sirf news ki rok (EA v1.19, GK app v1.8.3) (10 Dec 2026)
 - User Final (10 Dec): "START dabaun to 15 min me $5 profit aaya to sab trade band, ya 15 min ke baad jab bhi $5 aaye tab band. Rules kuch nahi, sirf news ke aadha ghanta pehle / baad trade nahi."
 - EA = Samusignal `vps-ea/SAMU GOLD KILLER v1.19.mq5`: `KulTP_USD` 5 / `KulWinMax` 15 — 15 min window me BUY+SELL kul $5 par sab band + START khatam (side TP nahi); default 15 min / 1 TP; raat / range $7 / SAFE 5m-15m-L6 band; news rok + news SAFE EXIT + −$1500 hadd wahi. status `kul {tp, win, on}`.

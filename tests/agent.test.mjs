@@ -76,11 +76,38 @@ test('ladder + alignment + sessions + links', () => {
   assert.equal(corr([1, 2, 3, 4, 5, 6], [2, 4, 6, 8, 10, 12]), 1);
   assert.equal(links(h1u, [{sym: 'X', bars: h1u}])[0].c3, 1);
 });
-test('quality: kam engine saath = PAKKA nahi', async () => {
+test('quality v1.1: 50+ trade, 2/3 samooh, samooh record ghaate ka = PAKKA nahi', async () => {
   const {quality} = await import('../src/agentrules.js');
-  const rec = {n: 20, pct: 70, R: 0.4, bk: [{l: '0–4', n: 8, R: 0.5}, {l: '5–6', n: 6, R: 0.3}, {l: '7–8', n: 6, R: -0.2}, {l: '9–10', n: 0, R: null}]};
-  assert.equal(quality(rec, {agree: 2, act: 10}).q, 'weak');
-  assert.equal(quality(rec, {agree: 6, act: 10}).q, 'ok');
-  assert.equal(quality(rec, {agree: 7, act: 10}).q, 'weak');      /* 7–8 ka record ghaate ka */
-  assert.equal(quality({...rec, n: 5}, {agree: 6, act: 10}).q, 'few');
+  const rec = {n: 60, pct: 70, R: 0.4, bk: [{g: 1, l: '1/3', n: 20, R: 0.5}, {g: 2, l: '2/3', n: 25, R: 0.3}, {g: 3, l: '3/3', n: 15, R: -0.2}]};
+  assert.equal(quality(rec, {agreeG: 1, actG: 3}).q, 'weak');
+  assert.equal(quality(rec, {agreeG: 2, actG: 3}).q, 'ok');
+  assert.equal(quality(rec, {agreeG: 3, actG: 3}).q, 'weak');     /* 3/3 ka record ghaate ka */
+  assert.equal(quality({...rec, n: 49}, {agreeG: 2, actG: 3}).q, 'few');
+  assert.equal(quality({...rec, R: 0.05}, {agreeG: 2, actG: 3}).q, 'weak');
+});
+test('v1.1 simTrade: spread + sakht fill — sirf chhoo kar laute = NOFILL; SELL ask par band', () => {
+  const b = [{t: 0, o: 10, h: 10, l: 10, c: 10}, {t: 1, o: 10, h: 10.1, l: 9.5, c: 9.6}, {t: 2, o: 9.6, h: 11.2, l: 9.6, c: 11}];
+  const P = {dir: 'BUY', entry: 9.5, sl: 9, tp1: 10, tp2: 10.5, risk: 0.5};
+  assert.equal(simTrade(b, 0, P, 5, 50).res, 'TP');                          /* v1.0: chhoona = bhara */
+  assert.equal(simTrade(b, 0, P, 1, 50, {fb: 0.05}).res, 'NOFILL');           /* sakht: 0.05 aage nahi gaya */
+  assert.equal(simTrade(b, 0, P, 1, 50, {sp: 0.02}).res, 'NOFILL');           /* ask = 9.52 > 9.5 */
+  const c = [{t: 0, o: 10, h: 10, l: 10, c: 10}, {t: 1, o: 10, h: 10.6, l: 10, c: 10.5}, {t: 2, o: 10.5, h: 10.9, l: 10.4, c: 10.8}];
+  const S = {dir: 'SELL', entry: 10.5, sl: 11, tp1: 10, tp2: 9.5, risk: 0.5};
+  assert.equal(simTrade(c, 0, S, 5, 50).res, 'OPEN');
+  assert.equal(simTrade(c, 0, S, 5, 50, {sp: 0.15}).res, 'SL');               /* ask high 10.9 + 0.15 >= 11 */
+});
+test('v1.1 samooh: 7 trend engine = ek raay; palat + level/candle mil kar disha badal sakte', async () => {
+  const {decide, GROUPS} = await import('../src/agentrules.js');
+  assert.equal(GROUPS.reduce((p, g) => p + g.e.length, 0), ENGINES.length);
+  const V = ENGINES.map(e => ({k: e.k, v: ['trend', 'htf', 'mom', 'macd', 'struct', 'brk', 'sess'].includes(e.k) ? 1 : -1}));
+  const d = decide(V, {});
+  assert.equal(d.dir, 'SELL'); assert.equal(d.agree, 3); assert.equal(d.agreeG, 2); assert.equal(d.actG, 3);
+});
+test('v1.1 analyzeMarket: chhote data par record < 50 = few; ext ka record + wazan istemaal', () => {
+  const r = analyzeMarket(up, h1u, {tf: '15min', sp: 0.25});
+  assert.equal(r.q, 'few'); assert.ok(r.agreeG >= 0 && r.actG === 3); assert.equal(r.recLong, false);
+  const fake = {st: r.st, rec: {n: 80, w: 50, pct: 63, R: 0.3, tp2: 10, from: up[0].t, bk: [{g: 1, l: '1/3', n: 30, R: 0.2}, {g: 2, l: '2/3', n: 40, R: 0.3}, {g: 3, l: '3/3', n: 10, R: 0.4}]}, n: 5000};
+  const r2 = analyzeMarket(up, h1u, {tf: '15min', sp: 0.25, ext: fake});
+  assert.equal(r2.rec.n, 80); assert.equal(r2.recN, 5000); assert.equal(r2.recLong, true);
+  assert.equal(r2.q, r2.agreeG >= 2 ? 'ok' : 'weak');
 });

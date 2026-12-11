@@ -114,6 +114,15 @@ async function tdBars(s, sym, tf, n, critical){
   return bars;
 }
 const useFeed = () => LS.get('src', 'auto') !== 'td';
+/* v1.48.2 AGENT v1.1: lamba record — chune pair ki 5000 band candle TwelveData se (1 credit), 6 ghante tak localStorage me (har TF ka ek pair) */
+export async function longBars(s, sym, tf, n = 5000){
+  if(!s.tdKey) return null;
+  const k = 'ag_long_' + tf, C = LS.get(k, null);
+  if(C && C.sym === sym && Date.now() - C.t < 6 * 3600e3 && Array.isArray(C.b) && C.b.length) return C.b.map(v => ({t: v[0], o: v[1], h: v[2], l: v[3], c: v[4]}));
+  const bars = await tdBars(s, sym, tf, n, true);
+  try{ LS.set(k, {sym, t: Date.now(), b: bars.map(x => [x.t, x.o, x.h, x.l, x.c])}) }catch(e){}
+  return bars;
+}
 
 /* candles: {bars, src} */
 export async function series(s, sym, tf, n = 250, critical = false){
