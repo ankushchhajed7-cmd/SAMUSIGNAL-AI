@@ -1,5 +1,10 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.48.3 — 🥇 GOLD: app raat / range par START nahi rokta (EA v1.20, GK app v1.8.4) (11 Dec 2026, user bug)
+- User: START dabane par trade nahi lag raha. EA (1.19) ke chart par purani setting (UseNightStop / StartRangeMax 7) chalu → status `rng.on` true → app ka `rangeNow()` START bhejne se pehle hi rok deta tha.
+- `gold-killer/index.html`: `send()` aur START button se nightNow / rangeNow rok hati — sirf NEWS (app newsLock ya EA news.block) rok. Baaki EA ka jawab. EA v1.20 me ye rok hai hi nahi (const).
+- GK app 1.8.4, sw sgkc-v1.8.4, app 1.48.3. Tests 124 pass (1 naya).
+
 ## v1.48.2 — 🤖 AGENT v1.1.0: imaandar record + 3 samooh + ⛔ NO TRADE (11 Dec 2026, user "Final")
 - Audit (user: "faisla fake hai ya sach me analysis?"): analysis asli (koi random / nakli number nahi), par gold M1 101 din par app jaisa chala kar (har faisle par pichhli 300 candle):
   v1.0 ka faisla ghaate me — 15m 702 trade, jeet 47%, −0.10R spread ke baad; ✅ PAKKA bhi −0.15R (64 trade); 5m −0.08R; 1H +0.02R. Ulti disha usi plan se +0.15 / +0.24 / +0.42R (sakht fill + spread ke baad 15m ~+0.14R, 5m ~0) — sirf vichar, Lab me alag jaanch (forex data chahiye).

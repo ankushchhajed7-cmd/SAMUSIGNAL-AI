@@ -95,7 +95,7 @@ test('GOLD v1.6.0: raat 12-7 IST START band (85+ block hata) + EA loss hadd aler
   assert.ok(!L.nightIST(ist(7, 0)) && !L.nightIST(ist(23, 59)) && !L.nightIST(ist(9, 0)));
   const v = L.verdict({online: true, r30: 2, r60: 3, spread: 0.2, news: {}, night: true});
   assert.equal(v.level, 'RED'); assert.match(v.msg, /raat 12–7 baje risk zyada/);   // v1.8.3: rok nahi, salah
-  assert.match(h, /if \(kind === 'START' && nightNow\(\)\)/); assert.match(h, /if \(nightNow\(\)\) return nightModal\(\);/);
+  assert.doesNotMatch(h, /if \(kind === 'START' && nightNow\(\)\)/); assert.doesNotMatch(h, /if \(nightNow\(\)\) return nightModal\(\);/);   // v1.8.4: rok hati
   assert.match(h, /st\.loss && st\.loss\.t/);
 });
 test('v1.46.2: teeno bade button ka alag-alag rang (gold / hara-teal / jamuni)', () => {
@@ -115,7 +115,7 @@ test('GOLD v1.7.0: 30 min range $7+ par START band (EA v1.15) + jodi lot text', 
   assert.ok(!v2.reasons.some(r => /ya zyada — risk zyada/.test(r.text)));
   // raat ka kaaran range se upar (priority)
   assert.match(L.verdict(Object.assign({}, base, {r30: 9, night: true})).msg, /raat 12–7/);
-  assert.match(h, /if \(kind === 'START' && rangeNow\(\)\)/); assert.match(h, /if \(rangeNow\(\)\) return rangeModal\(rangeNow\(\)\);/);
+  assert.doesNotMatch(h, /if \(kind === 'START' && rangeNow\(\)\)/); assert.doesNotMatch(h, /if \(rangeNow\(\)\) return rangeModal\(rangeNow\(\)\);/);   // v1.8.4: rok hati
   assert.match(h, /st\.rng && st\.rng\.on/);
   assert.match(h, /0\.01, 0\.01, 0\.02, 0\.02/); assert.doesNotMatch(h, /Lot 0\.01 × 1\.3/);
 });
@@ -167,6 +167,16 @@ test('GOLD v1.8.3: EA v1.19 — 15 min / 1 TP default, kul $5, START par sirf ne
   // news ki rok wahi
   assert.match(h, /if \(lk\.on \|\| eaNews\) return modal\('NEWS TIME — trade nahi'/);
   assert.match(h, /kul <b>\$5<\/b> hote hi sab band/);
-  assert.match(h, /APP_VERSION = '1\.8\.3'/);
-  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.3/);
+  assert.match(h, /APP_VERSION = '1\.8\.[3-9]'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.[3-9]/);
+});
+test('GOLD v1.8.4: app raat / range par START nahi rokta — sirf news (EA v1.20)', () => {
+  const h = readFileSync('gold-killer/index.html', 'utf8');
+  const sb = h.slice(h.indexOf("$('startBtn').onclick"), h.indexOf("$('stopBtn').onclick"));
+  assert.doesNotMatch(sb, /nightNow\(\)|rangeNow\(\)/);
+  assert.match(sb, /if \(lk\.on \|\| eaNews\) return modal\('NEWS TIME — trade nahi'/);
+  const sd = h.slice(h.indexOf('function send(kind'), h.indexOf("$('startBtn').onclick"));
+  assert.doesNotMatch(sd, /nightModal\(\)|rangeModal\(/);
+  assert.match(h, /APP_VERSION = '1\.8\.4'/);
+  assert.match(readFileSync('gold-killer/sw.js', 'utf8'), /sgkc-v1\.8\.4/);
 });
