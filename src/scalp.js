@@ -21,7 +21,7 @@ const N = v => (+v).toLocaleString('en-IN');
 function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms) }
 
 const S = {T: null, b5: [], h1: [], px: 0, sp: 0, src: '', err: '', at: 0, h1At: 0, busy: false, accts: [], pick: LS.get('sc_pick', []),
-  log: LS.get('sc_log', []), takes: LS.get('sc_takes', []), send: null};
+  log: LS.get('sc_log', []), takes: LS.get('sc_takes', []), send: null, an: null, anBusy: false};
 const saveLog = () => LS.set('sc_log', S.log.slice(0, 400));
 const saveTakes = () => LS.set('sc_takes', S.takes.slice(0, 300));
 
@@ -29,31 +29,44 @@ const saveTakes = () => LS.set('sc_takes', S.takes.slice(0, 300));
 async function loadTable(){
   try{ const r = await fetch('data/scalp-prob.json', {cache: 'no-cache'}); S.T = await r.json() }catch(e){ S.err = 'Table (data/scalp-prob.json) nahi khuli' }
 }
-async function pull(){
-  if(S.busy || document.hidden) return;
-  const now = Date.now(), gap = S.src === 'td' ? 60e3 : 5e3;
-  if(now - S.at < gap - 200) return;
+async function pull(force){
+  if(S.busy || (!force && document.hidden)) return;
+  const now = Date.now(), gap = S.src === 'td' ? 120e3 : 15e3;   /* peeche: sirf nateeja ginne ke liye; ANALYSIS par turant taaza */
+  if(!force && now - S.at < gap - 200) return;
   S.busy = true;
   try{
     const s = keys();
     const r5 = await series(s, SYM, '5min', 300);
     S.b5 = r5.bars; S.src = r5.src;
-    if(!S.h1.length || now - S.h1At > (S.src === 'td' ? 600e3 : 60e3)){ const r1 = await series(s, SYM, '1h', 300); S.h1 = r1.bars; S.h1At = now }
+    if(force || !S.h1.length || now - S.h1At > (S.src === 'td' ? 600e3 : 60e3)){ const r1 = await series(s, SYM, '1h', 300); S.h1 = r1.bars; S.h1At = now }
     let px = 0, sp = 0;
     if(S.src === 'mt5'){ try{ const q = (await quotes(s, [SYM]))[SYM]; if(q && q.p > 0){ px = q.p; sp = q.sp || 0 } }catch(e){} }
     S.px = px > 0 ? px : (S.b5.length ? S.b5[S.b5.length - 1].c : 0); S.sp = sp;
     const bar = curBar(now);
     if(bar && bar.t + TF5 > now && S.px){ const last = S.b5[S.b5.length - 1]; last.c = S.px; last.h = Math.max(last.h, S.px); last.l = Math.min(last.l, S.px) }
     S.err = ''; S.at = now;
-    let ch = false;
-    const p = bar ? prob(now, bar) : null;
-    if(bar && noteSuggestion(S.log, bar, p, S.px, condNow(S.h1, now), now)) ch = true;
-    if(resolveLog(S.log, S.b5, now)) ch = true;
-    if(ch) saveLog();
+    if(resolveLog(S.log, S.b5, now)) saveLog();
     if(resolveTakes(S.takes, S.b5, now)) saveTakes();
   }catch(e){ S.err = e.message || String(e); S.at = now }
   S.busy = false;
   render();
+}
+/* 🔍 ANALYSIS: taaza data -> us pal ki tasveer (snapshot). Har candle ka pehla ANALYSIS apne record me. */
+async function analyze(){
+  if(S.anBusy) return;
+  S.anBusy = true; $('anBtn').innerHTML = '<span class="spin">◐</span> ANALYSIS हो रहा है…';
+  while(S.busy) await new Promise(z => setTimeout(z, 100));
+  await pull(true);
+  const now = Date.now(), bar = curBar(now);
+  if(!bar || !S.px) S.an = {at: now, err: S.err || 'अभी की candle नहीं मिली — market बंद है या data रुका है'};
+  else{
+    const p = prob(now, bar), cond = condNow(S.h1, now);
+    S.an = {at: now, bar: Object.assign({}, bar), px: S.px, sp: S.sp, p, cond, crec: condRecord(S.b5, S.h1, now)};
+    if(noteSuggestion(S.log, bar, p, S.px, cond, now)) saveLog();
+  }
+  S.anBusy = false; $('anBtn').innerHTML = '🔍 ANALYSIS';
+  render();
+  const m = $('main'); if(m && m.scrollIntoView) m.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 /* chal rahi candle (0–5 min purani) */
 function curBar(now){
@@ -65,22 +78,22 @@ function prob(now, bar){ return S.T ? candleProb(S.T, minuteOf(bar.t, now), S.px
 /* ---------- render ---------- */
 function chips(now){
   const out = [];
-  if(S.src === 'mt5') out.push('<span class="pill ok">● MT5 feed (Exness) · 5 sec</span>');
-  else if(S.src === 'td') out.push('<span class="pill warn">● TwelveData · har 1 min (bhaav thoda purana)</span>');
+  if(S.src === 'mt5') out.push('<span class="pill ok">● MT5 feed (Exness)</span>');
+  else if(S.src === 'td') out.push('<span class="pill warn">● TwelveData (ANALYSIS par taaza)</span>');
   else out.push('<span class="pill bad">● Data nahi</span>');
   if(S.px) out.push(`<span class="pill mono">${NAME} ${f2(S.px)}${S.sp ? ' · spread ' + f2(S.sp) : ''}</span>`);
   if(S.at) out.push(`<span class="pill">update ${Math.max(0, Math.round((now - S.at) / 1000))}s pehle</span>`);
   $('chips').innerHTML = out.join('');
 }
-function condCard(now){
-  const T = S.T, c = condNow(S.h1, now);
+function condCard(){
+  const T = S.T, c = S.an.cond;
   if(!c) return `<div class="card"><div class="k">1 · Market condition</div><div class="cond NONE">—</div><div class="sub">1H ki band candles kam / nahi mili${S.err ? ' — ' + esc(S.err) : ''}.</div></div>`;
   const nm = {BUY: 'BUY CONDITION', SELL: 'SELL CONDITION', NONE: 'साफ़ नहीं'}[c.dir];
   const why = c.dir === 'NONE' ? `भाव ${f2(c.c)} और EMA20 ${f2(c.ema)} — दोनों एक तरफ़ नहीं (मिला-जुला)` :
     `भाव ${f2(c.c)} EMA20 (${f2(c.ema)}) के ${c.dir === 'BUY' ? 'ऊपर' : 'नीचे'} और EMA ${c.dir === 'BUY' ? 'चढ़' : 'गिर'} रहा (${f2(c.ema0)} → ${f2(c.ema)})`;
   let rec = '';
   if(c.dir !== 'NONE' && T){
-    const r = T.cond[c.dir], L = condRecord(S.b5, S.h1, now)[c.dir];
+    const r = T.cond[c.dir], L = S.an.crec[c.dir];
     rec = `<div class="sub">📊 पुराना असली record (gold, ${DAY(T.from)}–${DAY(T.to)}): ${N(r.n)} बार ये हालत थी → उसके बाद की 5m candle उसी रंग में बंद हुई <b>${pc(r.ok, r.n)}%</b>.`
       + (L.n ? `<br>📡 अभी के feed data पर: ${L.n} candle में <b>${pc(L.ok, L.n)}%</b>${L.n < 50 ? ' (कम data)' : ''}.` : '') + '</div>'
       + `<div class="alert">ये ~50% है — condition सिर्फ़ 1 घंटे का बड़ा रुख बताती है, अगले 5 मिनट की दिशा नहीं। फ़ैसला नीचे वाली candle % देखकर।</div>`;
@@ -89,15 +102,16 @@ function condCard(now){
     <div class="sub">${why} · 1H candle ${hm(c.t)} की (बंद)</div>${rec}</div>`;
 }
 function candleCard(now){
-  const bar = curBar(now);
+  const bar = S.an.bar;
   if(!bar) return `<div class="card"><div class="k">2 · चल रही 5m candle</div><div class="sub">${S.err ? '⚠ ' + esc(S.err) : S.at ? 'अभी की candle नहीं मिली — market बंद है या data रुका है.' : '<span class="spin">◐</span> data ला रहे हैं…'}</div></div>`;
-  const sec = Math.floor((now - bar.t) / 1000), mm = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-  const p = prob(now, bar), mv = S.px - bar.o;
-  const head = `<div class="k">2 · चल रही 5m candle · ${hm(bar.t)}–${hm(bar.t + TF5)} · <span class="mono">${mm}</span> / 5:00</div>`;
-  const line = `<div class="sub mono">open ${f2(bar.o)} → अभी ${f2(S.px)} (<b style="color:${mv >= 0 ? 'var(--up)' : '#ff8a95'}">${mv >= 0 ? '+' : '−'}$${Math.abs(mv).toFixed(2)}</b>)</div>`;
+  const ms = t => { const x = Math.max(0, Math.floor((t - bar.t) / 1000)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0') };
+  const sec = Math.floor((S.an.at - bar.t) / 1000), live = now < bar.t + TF5;
+  const p = S.an.p, mv = S.an.px - bar.o;
+  const head = `<div class="k">2 · 5m candle ${hm(bar.t)}–${hm(bar.t + TF5)} · ANALYSIS <span class="mono">${ms(S.an.at)}</span> पर${live ? ` · अभी <span class="mono">${ms(now)}</span> / 5:00` : ' · बंद'}</div>`;
+  const line = `<div class="sub mono">open ${f2(bar.o)} → ANALYSIS के वक़्त ${f2(S.an.px)} (<b style="color:${mv >= 0 ? 'var(--up)' : '#ff8a95'}">${mv >= 0 ? '+' : '−'}$${Math.abs(mv).toFixed(2)}</b>)</div>`;
   if(!p) return `<div class="card">${head}${line}<div class="sub">Table nahi khuli.</div></div>`;
   if(p.wait) return `<div class="card">${head}<div class="gr2"><div class="pc g"><div class="t">🟢 हरी</div><div class="n">—</div></div><div class="pc r"><div class="t">🔴 लाल</div><div class="n">—</div></div></div>
-    ${line}<div class="sub">पहला मिनट चल रहा है — <b>${60 - sec} sec</b> बाद % दिखेगा (table पूरे मिनट के data से बनी है).</div></div>`;
+    ${line}<div class="sub">पहला मिनट चल रहा था — % 1 मिनट पूरा होने के बाद मिलता है (table पूरे मिनट के data से बनी है). <b>${Math.max(0, 60 - sec)} sec</b> बाद फिर ANALYSIS दबाओ.</div></div>`;
   if(p.flat) return `<div class="card">${head}<div class="gr2"><div class="pc g"><div class="t">🟢 हरी</div><div class="n">50%</div></div><div class="pc r"><div class="t">🔴 लाल</div><div class="n">50%</div></div></div>
     ${line}<div class="sub">भाव ठीक open पर — कोई झुकाव नहीं.</div></div>`;
   const T = S.T, gBig = p.green >= p.red, weak = Math.max(p.green, p.red) < 60;
@@ -113,8 +127,8 @@ function candleCard(now){
 }
 const acctName = a => (a.real ? 'REAL ' : 'DEMO ') + a.login;
 function chosen(){ const c = S.accts.filter(a => S.pick.includes(a.login)); if(c.length) return c; const d = S.accts.find(a => !a.real); return d ? [d] : [] }   /* na chuna = pehla DEMO; REAL sirf khud chunne par */
-function mt5Card(now){
-  const bar = curBar(now), p = bar ? prob(now, bar) : null, lean = p && p.lean;
+function mt5Card(){
+  const p = S.an.p, lean = p && !p.wait && !p.flat && Math.max(p.green, p.red) >= 60 ? p.lean : null;
   const ch = chosen().map(a => a.login);
   const acc = S.accts.length ? `<div class="acc">${S.accts.map(a => `<button data-act="acc" data-l="${esc(a.login)}" class="${ch.includes(a.login) ? 'on' : ''}${a.real ? ' real' : ''}">${a.real ? '🔴 ' : ''}${esc(acctName(a))}</button>`).join('')}</div>`
     : '<div class="note" style="color:var(--gold);margin-top:6px">⚠ Koi PERSONAL FX account online nahi dikha — order Firebase me rahega, EA chalu hote hi lagega.</div>';
@@ -129,29 +143,29 @@ function sendHtml(){
     return `<div class="note">${esc(x.acct || 'koi bhi account')}: <b style="color:var(--${st[1] === 'up' ? 'up' : st[1] === 'dn' ? 'dn' : st[1] === 'mu' ? 'mu' : 'gold'})">${st[0]}</b>${o && o.msg ? ' · ' + esc(o.msg) : ''}</div>` }).join('');
   return `<div style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px"><div class="note">🚀 ${esc(S.send.txt)} · ${hm(S.send.at)}</div>${rows}${S.send.slow ? '<div class="note">EA ne 2 min me jawab nahi diya — MT5 / VPS dekho.</div>' : ''}</div>`;
 }
+const tookBtn = () => `<div class="card"><div class="k">4 · ट्रेड लिया?</div><button class="btn gold" data-act="took" style="margin-top:8px">✋ मैंने ट्रेड लिया</button>
+    <div class="note" style="margin-top:6px">दबाओ → BUY / SELL चुनो. Entry = उस वक़्त का भाव (BUY ask पर). नतीजा candle close पर गिनेगा, या "बंद किया" दबाओ. 0.01 lot = $1 प्रति $1 चाल.</div></div>`;
 function tookCard(){
   const st = takeStats(S.takes), L = logStats(S.log);
   const rows = S.takes.slice(0, 8).map(x => `<div class="row"><span class="dir ${x.dir}">${x.dir}</span>
     <div>${DT(x.at)} · ${f2(x.px)}${x.src === 'mt5' ? ' · 🚀' : ''}<div class="l2">${x.pct !== null ? 'उस वक़्त ' + x.pct + '% · ' : ''}${x.res ? (x.how === 'candle close' ? 'candle close ' : 'बंद ') + f2(x.exit) + (x.how === 'candle close' ? ' (हिसाब, असली exit नहीं)' : '') : 'candle खुली'}</div></div>
     ${x.res ? `<span class="res ${x.res}">${usd(x.pl)}</span>` : `<button class="mini" data-act="close" data-id="${x.id}">बंद किया</button>`}</div>`).join('');
-  return `<div class="card"><button class="btn gold" data-act="took">✋ मैंने ट्रेड लिया</button>
-    <div class="note" style="margin-top:6px">दबाओ → BUY / SELL चुनो. Entry = उस वक़्त का भाव (BUY ask पर). नतीजा candle close पर गिनेगा, या "बंद किया" दबाओ. 0.01 lot = $1 प्रति $1 चाल.</div>
-    <div class="k" style="margin-top:12px">✋ मेरे ट्रेड (इस फ़ोन पर)</div>
+  return `<div class="card"><div class="k">✋ मेरे ट्रेड (इस फ़ोन पर)</div>
     <div class="tiles"><div class="tile">ट्रेड<b>${st.n}</b></div><div class="tile">जीत<b>${st.n ? st.wPct + '%' : '—'}</b></div><div class="tile">Net (0.01)<b style="color:${st.pl >= 0 ? 'var(--up)' : '#ff8a95'}">${st.n ? usd(st.pl) : '—'}</b></div><div class="tile">खुले<b>${st.open}</b></div></div>
     ${rows ? '<div style="margin-top:6px">' + rows + '</div>' : '<div class="note" style="margin-top:8px">अभी कोई ट्रेड नहीं.</div>'}
     <div class="k" style="margin-top:14px">🤖 page के सुझाव का अपना record (इस फ़ोन पर)</div>
     <div class="tiles"><div class="tile">candle<b>${L.n}</b></div><div class="tile">रंग सही<b>${L.n ? L.okPct + '%' : '—'}</b></div><div class="tile">आगे चाल सही<b>${L.n ? L.onPct + '%' : '—'}</b></div><div class="tile">Net spread बाद<b style="color:${L.pl >= 0 ? 'var(--up)' : '#ff8a95'}">${L.n ? usd(L.pl) : '—'}</b></div></div>
-    <div class="note" style="margin-top:6px">${L.n ? `उम्मीद (table) ${L.expPct}% रंग सही. ` : ''}हर candle में पहली बार मिनट 1–2 पर जो सुझाव दिखा, वही गिना जाता है (page खुला हो तभी). "Net" = उसी वक़्त सुझाव की तरफ़ लेकर candle close तक, spread $${SPREAD} घटाकर.${L.n < 50 ? ` <b style="color:var(--gold)">${L.n} — 50 से कम, अभी भरोसा मत करो.</b>` : ''}</div>
+    <div class="note" style="margin-top:6px">${L.n ? `उम्मीद (table) ${L.expPct}% रंग सही. ` : ''}हर candle का पहला ANALYSIS (मिनट 1 के बाद) गिना जाता है — उसी पल का भाव. "Net" = उसी वक़्त सुझाव की तरफ़ लेकर candle close तक, spread $${SPREAD} घटाकर.${L.n < 50 ? ` <b style="color:var(--gold)">${L.n} — 50 से कम, अभी भरोसा मत करो.</b>` : ''}</div>
     ${S.takes.length || S.log.length ? '<div style="text-align:right;margin-top:6px"><button class="mini" data-act="clear">record साफ़ करो</button></div>' : ''}</div>`;
 }
 function tableHtml(now){
   const T = S.T; if(!T) return '';
-  const bar = curBar(now), p = bar ? prob(now, bar) : null;
+  const p = S.an && S.an.p;
   const cols = T.buckets.map((b, i) => `<th>${BLBL[i]}</th>`).join('');
   const rows = [1, 2, 3, 4].map(m => `<tr><td class="hd">मिनट ${m}</td>${T.tab[m].map((r, i) => `<td class="${p && p.m === m && p.b === i ? 'cur' : ''}">${pc(r.same, r.n)}%<small>${N(r.n)}</small></td>`).join('')}</tr>`).join('');
   const on = []; [1, 2, 3, 4].forEach(m => T.tab[m].forEach(r => on.push(pc(r.on, r.n))));
   return `<div class="card"><details><summary>📋 पूरी table — असली data (टैप करो)</summary>
-    <div class="note" style="margin:8px 0">हर खाना: candle खुलने के बाद इतने मिनट पर भाव open से इतना ऊपर / नीचे था → candle <b>उसी तरफ़</b> बंद हुई कितने % (नीचे छोटा = कितनी candle). सुनहरा खाना = अभी.</div>
+    <div class="note" style="margin:8px 0">हर खाना: candle खुलने के बाद इतने मिनट पर भाव open से इतना ऊपर / नीचे था → candle <b>उसी तरफ़</b> बंद हुई कितने % (नीचे छोटा = कितनी candle). सुनहरा खाना = आख़िरी ANALYSIS.</div>
     <table><tr><th></th>${cols}</tr>${rows}</table>
     <div class="note" style="margin-top:8px">आगे की चाल (उस मिनट से close तक उसी तरफ़): हर खाने में ${Math.min(...on)}–${Math.max(...on)}% — यानी कोई कमाई वाला किनारा नहीं, सिर्फ़ रंग का अंदाज़ा.</div>
     <div class="note">स्रोत: ${esc(T.src)}, ${DAY(T.from)}–${DAY(T.to)} ${new Date(T.to).getFullYear()}, ${N(T.candles)} पूरी 5m candle. Condition: ${esc(T.cond.rule)}. (tools/scalp-prob.mjs)</div>
@@ -161,14 +175,20 @@ let tabKey = '';
 function render(){
   const now = Date.now();
   chips(now);
-  $('main').innerHTML = condCard(now) + candleCard(now) + mt5Card(now) + tookCard();
-  const bar = curBar(now), p = bar ? prob(now, bar) : null, k = p ? p.m + '|' + p.b : '-';
+  if(!S.an) $('main').innerHTML = `<div class="note" style="text-align:center">ऊपर chart देखो → <b>🔍 ANALYSIS</b> दबाओ → फिर condition, हरी / लाल %, MT5 और "मैंने ट्रेड लिया" यहाँ दिखेंगे.${S.T ? '' : ' (table load हो रही है…)'}</div>`;
+  else if(S.an.err) $('main').innerHTML = `<div class="stale">⚠ ${esc(S.an.err)}</div>`;
+  else $('main').innerHTML = (now >= S.an.bar.t + TF5 ? '<div class="stale">⏱ ये candle बंद हो गई — नई candle के लिए फिर 🔍 ANALYSIS दबाओ</div>' : '')
+    + condCard() + candleCard(now) + mt5Card() + tookBtn();
+  $('rec').innerHTML = tookCard();
+  const p = S.an && S.an.p, k = p ? p.m + '|' + p.b : '-';
   if(k !== tabKey || !$('tabBox').innerHTML){ const open = $('tabBox').querySelector('details[open]'); tabKey = k; $('tabBox').innerHTML = tableHtml(now); if(open){ const d = $('tabBox').querySelector('details'); if(d) d.open = true } }
 }
 
 /* ---------- actions ---------- */
 async function loadAccts(){ try{ S.accts = (await accounts(keys())).filter(a => a.online) }catch(e){ S.accts = [] } S.pick = S.pick.filter(l => S.accts.some(a => a.login === l)) }
 async function sendMt5(dir){
+  while(S.busy) await new Promise(z => setTimeout(z, 100));
+  await pull(true);   /* order se pehle taaza bhaav */
   const now = Date.now(), bar = curBar(now), p = bar ? prob(now, bar) : null;
   if(!S.px){ toast('Live bhaav nahi — data aane do'); return }
   await loadAccts();
@@ -202,7 +222,9 @@ async function sendMt5(dir){
   }
   S.send.slow = true; render();
 }
-function openTook(){
+async function openTook(){
+  while(S.busy) await new Promise(z => setTimeout(z, 100));
+  await pull(true);   /* entry = taaza bhaav */
   const now = Date.now(), bar = curBar(now), p = bar ? prob(now, bar) : null;
   if(!S.px){ toast('Live bhaav nahi — data aane do'); return }
   $('sheetIn').innerHTML = `<div class="k">✋ मैंने ट्रेड लिया · ${NAME} · अभी ${f2(S.px)}</div>
@@ -244,9 +266,11 @@ async function hardRefresh(){
 $('pVer').textContent = 'v' + SC_VERSION;
 $('pRef').onclick = hardRefresh;
 $('main').addEventListener('click', onClick);
+$('rec').addEventListener('click', onClick);
+$('anBtn').onclick = analyze;
 $('sheet').addEventListener('click', e => { if(e.target === $('sheet')) $('sheet').style.display = 'none'; else onClick(e) });
 render(); mountTV();
-loadTable().then(() => { render(); pull() });
+loadTable().then(() => { render(); pull(true) });
 loadAccts().then(render);
 setInterval(() => { if(!document.hidden) render() }, 1000);
 setInterval(pull, 1000);

@@ -2,7 +2,7 @@
    line 1 = MARKET CONDITION (BUY / SELL), line 2 = chal rahi 5m candle HARI % / LAAL %, phir MT5 button, phir "मैंने ट्रेड लिया".
    User: "डायग्नोसिस पूरा रियल हो, कुछ भी फेक या गलत नहीं" — har % asli gold M1 data (data/scalp-prob.json, tools/scalp-prob.mjs se bana)
    ya isi phone ke live record se. Koi random / andaza nahi. */
-export const SC_VERSION = '1.0.0';
+export const SC_VERSION = '1.1.0';   /* v1.1.0 (app 1.49.1): upar chart -> 🔍 ANALYSIS button -> tab condition / % / MT5 / liya */
 export const BUCKETS = [0, 0.3, 1, 2, 4, Infinity];        /* candle open se ab tak ki chaal ($) */
 export const BLBL = ['$0–0.3', '$0.3–1', '$1–2', '$2–4', '$4+'];
 export const TF5 = 300e3, TF1H = 3600e3;
@@ -64,9 +64,9 @@ export function condRecord(b5, h1, now){
 }
 
 /* ---------- apna record (isi phone par) ---------- */
-/* page ka sujhav: har candle me pehli baar minute 1 ya 2 par jo dikha — {t, m, lean, pct, px, cond} */
+/* page ka sujhav: har candle ka pehla ANALYSIS (minute 1 ke baad) jo dikha — {t, m, lean, pct, px, cond} */
 export function noteSuggestion(log, bar, p, px, cond, now){
-  if(!p || p.wait || p.flat || p.m > 2) return false;
+  if(!p || p.wait || p.flat) return false;
   if(log.some(x => x.t === bar.t)) return false;
   log.unshift({t: bar.t, at: now, m: p.m, lean: p.lean, pct: p.lean === 'BUY' ? p.green : p.red, px, cond: cond ? cond.dir : '', o: bar.o});
   if(log.length > 400) log.length = 400;
