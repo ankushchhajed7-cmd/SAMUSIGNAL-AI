@@ -1,5 +1,13 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.49.2 — 🤖 AGENT v1.2.0: NO TRADE hataya, faisla phir v1.0 jaisa — par record imaandar (12 Dec 2026, user "V1.2")
+- User: "NO TRADE wala option nikaal ke pehle wala version rakhna". Preview (asli gold 15m par v1.0 vs v1.1 saath-saath) dikhaya; user ne beech ka raasta v1.2 chuna.
+- `src/agentrules.js`: `decide` disha = v1.0 (10 engine ka wazan wala jod; samooh sirf jaankari). `quality` = v1.0 niyam (10+ trade, 55%+, +0.1R+, 5+ engine, agreement bucket ghaate ka nahi), `MINREC` 10, `recOf` buckets phir 0–4 / 5–6 / 7–8 / 9–10.
+  Record v1.1 jaisa hi: spread gina + LIMIT 0.1 ATR aage jaane par bhara + chune pair ka TwelveData lamba record.
+- `src/agent.js`: `NT` = hamesha false (⛔ NO TRADE kabhi nahi), Setting se NO TRADE toggle hata, samooh card hata, agreement x/10 phir. Auto Paper har ANALYSIS par.
+- Jaanch (asli gold 15m, wahi data): v1.0 aur v1.2 ka faisla bilkul ek (SELL 6/10, score −1.15); record v1.0 21 trade 52% +0.05R (spread nahi) vs v1.2 16 trade 44% −0.12R (spread ke baad).
+- Tests 133 pass (3 test v1.2 ke liye badle). Playwright se asli gold data par page dekha.
+
 ## v1.49.1 — ⚡ SCALP v1.1.0: upar chart → 🔍 ANALYSIS button → tab 1 condition · 2 hari / laal % · 3 MT5 · 4 मैंने ट्रेड लिया (12 Dec 2026, user)
 - User: "format ulta bana — pehle chart, uske neeche ANALYSIS ka button; analysis ke baad hi options dikhen".
 - `scalp.html`: TradingView chart sabse upar (400px), neeche bada 🔍 ANALYSIS button. Pehle sirf chart + button + mere trade ka record.
