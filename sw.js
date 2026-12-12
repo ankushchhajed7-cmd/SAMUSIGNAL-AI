@@ -1,11 +1,12 @@
 /* SAMUSIGNAL AI — service worker. App shell cache; data (Firebase / TwelveData / Gemini) kabhi cache nahi. */
-const VERSION = '1.48.3';
+const VERSION = '1.49.0';
 const CACHE = 'sai-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.json', 'src/app.js', 'src/engine.js', 'src/data.js', 'src/symbols.js', 'src/bridge.js', 'src/ai.js', 'src/flow.js',
   'src/candlerules.js',
   'decide.html', 'src/decide.js', 'src/deciderules.js', 'src/s6paper.js',
   'copy.html', 'src/copy.js', 'src/copyrules.js',
   'pattern.html', 'src/pattern.js', 'src/patternrules.js', 'data/pattern-stats.json',
+  'scalp.html', 'src/scalp.js', 'src/scalprules.js', 'data/scalp-prob.json',   /* v1.49.0: ⚡ SCALP 5M page */
   'agent.html', 'src/agent.js', 'src/agentrules.js',   /* v1.48.0: 🤖 AGENT page */   /* v1.47.0: 🧩 PATTERN page */   /* v1.44.0: gold-killer/ apna SW rakhta hai, yahan nahi */                                        /* v1.42.0: 🔁 COPY TRADING page */                  /* v1.39.0: 🎯 BUY YA SELL? page */
              /* v1.37.0: FX SENTINEL page */                                               /* v1.36.0: Candle page hataya; candlerules sirf VPS scanner ke liye */
   'vendor/lightweight-charts-4.2.0.js', 'icon-192.png', 'icon-512.png', 'favicon.png'];

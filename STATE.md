@@ -1,5 +1,16 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.49.0 — ⚡ SCALP 5M page: chal rahi gold 5m candle HARI / LAAL % (asli data) + MT5 + ✋ मैंने ट्रेड लिया (SCALP v1.0.0) (12 Dec 2026, user "Final")
+- User: "पहले लाइन मार्केट कंडीशन (बाय / सेल), दूसरी हरी / लाल candle %, उसके नीचे MT5 बटन, उसके नीचे मैंने ट्रेड लिया" + TradingView live chart; "डायग्नोसिस पूरा रियल हो, कुछ भी फेक नहीं".
+- Naya `scalp.html` + `src/scalp.js` (UI) + `src/scalprules.js` (pure) + `data/scalp-prob.json` (table) + `tools/scalp-prob.mjs` (table banane wala) + `tests/scalp.test.mjs` (9 test). Home par ⚡ SCALP 5M button (#scBtn, neela). Sirf GOLD (table sirf gold ki).
+- Table: Exness gold M1, 11 Aug–19 Nov 2026 (IST), 19,944 poori 5m candle. Minute 1–4 × chaal ($0–0.3 / 0.3–1 / 1–2 / 2–4 / 4+) → candle usi taraf band %: min1 53–88%, min2 54–94%, min3 54–97%, min4 59–99%; dono aadhe me sthir (±2).
+  Par us minute se close tak bhaav aage badha sirf 48.2–51.6% → kamai ka kinara NAHI; page har baar laal chetavni dikhata.
+- Line 1 condition = 1H EMA20 + slope 2 (bhaav upar + EMA chadh = BUY). Asli record: BUY ke baad 5m candle hari 48.6% (7,778), SELL ke baad laal 50.8% (10,637) — ~50%, page yahi likhta + abhi ke feed par bhi ginta.
+  (15m / 30m / 1H EMA20 / 50 sab try kiye: 48–51%, koi edge nahi.)
+- Sujhav sirf 60%+ par (warna "रुको"). 🚀 MT5 BUY / SELL MARKET → personalfx/orders (src "SAMUSIGNAL AI SCALP"), confirm + REAL chetavni, default pehla DEMO. ✋ liya: BUY ask par, nateeja candle close (hisaab) ya "बंद किया".
+  Page ka apna record (isi phone, minute 1–2 ka pehla sujhav, spread $0.25 ke baad) 0 se shuru; 50 se kam = "भरोसा मत करो".
+- Data: MT5 feed har 5 sec (0 credit); TwelveData fallback har 1 min 5m + 10 min 1H. Tests 133 pass. Playwright (nakli feed) se page jaancha.
+
 ## v1.48.3 — 🥇 GOLD: app raat / range par START nahi rokta (EA v1.20, GK app v1.8.4) (11 Dec 2026, user bug)
 - User: START dabane par trade nahi lag raha. EA (1.19) ke chart par purani setting (UseNightStop / StartRangeMax 7) chalu → status `rng.on` true → app ka `rangeNow()` START bhejne se pehle hi rok deta tha.
 - `gold-killer/index.html`: `send()` aur START button se nightNow / rangeNow rok hati — sirf NEWS (app newsLock ya EA news.block) rok. Baaki EA ka jawab. EA v1.20 me ye rok hai hi nahi (const).
