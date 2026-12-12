@@ -1,5 +1,13 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.49.1 — ⚡ SCALP v1.1.0: upar chart → 🔍 ANALYSIS button → tab 1 condition · 2 hari / laal % · 3 MT5 · 4 मैंने ट्रेड लिया (12 Dec 2026, user)
+- User: "format ulta bana — pehle chart, uske neeche ANALYSIS ka button; analysis ke baad hi options dikhen".
+- `scalp.html`: TradingView chart sabse upar (400px), neeche bada 🔍 ANALYSIS button. Pehle sirf chart + button + mere trade ka record.
+- `src/scalp.js`: ANALYSIS = taaza data (feed / TwelveData) → us pal ki tasveer (`S.an`): condition, candle %, MT5, ✋ liya. Candle band ho jaye to "फिर ANALYSIS दबाओ".
+  Peeche data sirf nateeja ginne ke liye (feed 15 sec, TwelveData 2 min); MT5 bhejne / ✋ liya se pehle bhaav taaza.
+  Apna record = har candle ka pehla ANALYSIS (minute 1 ke baad, kisi bhi minute). Sujhav 60% se kam = MT5 dono button barabar.
+- Tests 133 pass. Playwright (nakli feed) se pehle / baad ANALYSIS jaancha.
+
 ## v1.49.0 — ⚡ SCALP 5M page: chal rahi gold 5m candle HARI / LAAL % (asli data) + MT5 + ✋ मैंने ट्रेड लिया (SCALP v1.0.0) (12 Dec 2026, user "Final")
 - User: "पहले लाइन मार्केट कंडीशन (बाय / सेल), दूसरी हरी / लाल candle %, उसके नीचे MT5 बटन, उसके नीचे मैंने ट्रेड लिया" + TradingView live chart; "डायग्नोसिस पूरा रियल हो, कुछ भी फेक नहीं".
 - Naya `scalp.html` + `src/scalp.js` (UI) + `src/scalprules.js` (pure) + `data/scalp-prob.json` (table) + `tools/scalp-prob.mjs` (table banane wala) + `tests/scalp.test.mjs` (9 test). Home par ⚡ SCALP 5M button (#scBtn, neela). Sirf GOLD (table sirf gold ki).

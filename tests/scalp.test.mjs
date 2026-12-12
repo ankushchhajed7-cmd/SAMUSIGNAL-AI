@@ -44,12 +44,13 @@ test('condRecord: har band 5m candle ko pichhli band 1H ki condition se jodta', 
   const R = condRecord(b5, H, start + 12 * TF5 + TF1H);
   assert.equal(R.BUY.n, 12); assert.equal(R.BUY.ok, 8); assert.equal(R.SELL.n, 0);
 });
-test('apna record: ek candle ek baar, sirf minute 1–2; nateeja spread ke baad', () => {
+test('apna record: ek candle ek baar, minute 1 ke baad; nateeja spread ke baad', () => {
   const log = [], bar = {t: t0, o: 4300, h: 4302, l: 4299, c: 4301.5};
   const p = candleProb(T, 1, 1.5);
   assert.ok(noteSuggestion(log, bar, p, 4301.5, {dir: 'BUY'}, t0 + 70e3));
   assert.ok(!noteSuggestion(log, bar, p, 4301.6, null, t0 + 80e3));
-  assert.ok(!noteSuggestion([], bar, candleProb(T, 3, 1.5), 4301.5, null, t0 + 190e3));
+  assert.ok(noteSuggestion([], bar, candleProb(T, 3, 1.5), 4301.5, null, t0 + 190e3));   /* v1.1: kisi bhi minute ka pehla ANALYSIS */
+  assert.ok(!noteSuggestion([], bar, candleProb(T, 0, 1.5), 4301.5, null, t0 + 20e3));
   const closedBar = {t: t0, o: 4300, h: 4304, l: 4299, c: 4303};
   assert.ok(resolveLog(log, [closedBar], t0 + TF5 + 1));
   assert.equal(log[0].res, 'OK'); assert.equal(log[0].pl, +(1.5 - SPREAD).toFixed(2));
