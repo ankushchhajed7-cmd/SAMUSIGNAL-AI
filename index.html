@@ -69,6 +69,11 @@ body.gkOn nav.bar .fab b.fsr{position:static;width:auto;height:auto;overflow:vis
 .sxAutoB{position:absolute;top:-6px;right:-4px;display:none;padding:1px 4px;border-radius:6px;background:#2fe08a;color:#062014;font-size:7.5px;font-weight:900;letter-spacing:.3px;line-height:11px;box-shadow:0 0 6px rgba(47,224,138,0.8)}
 .sxAutoB.on{display:block}
 .hTools .ti{height:22px;display:flex;align-items:center;font-size:18px}
+.hTools.hApps{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:8px}   /* v1.49.3: doosra box — 6 page */
+.hApps button{position:relative;overflow:hidden;font-weight:800;color:#0d0d10}
+.hApps button::after{border-radius:10px 10px 50% 50%/10px 10px 8px 8px !important}
+.hApps button:active{filter:brightness(0.92)}
+
 .hTools .hLive .live{padding:2px 5px;font-size:9px;letter-spacing:.3px;gap:4px}
 .ib{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);border:1px solid var(--line);color:var(--tx)}
 .live{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:1px;border-radius:999px;padding:5px 10px;white-space:nowrap}
@@ -185,18 +190,14 @@ nav.bar .fab b.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:r
 <button id="flowBtn" aria-label="Order Flow"><span class="ti">🐋</span><span>Flow</span></button>
 <button id="refBtn" aria-label="Refresh"><span class="ti" id="refIc"></span><span>Refresh</span></button>
 <div class="hLive"><span class="live off" id="srcPill"><i></i>OFF</span><span>Data</span></div></div>
-<!-- v1.39.0: 🎯 BUY YA SELL? — 5 AI agent + behes + judge (scalp $1/$2) + MT5 -->
-<!-- v1.44.0: 🥇 SAMU GOLD KILLER — GK Command app isi app me -->
-<button id="gkBtn" class="dcBtn">🥇 SAMU GOLD KILLER · START / STOP</button>
-<button id="dcBtn" class="dcBtn" onclick="location.href='decide.html'">🎯 BUY YA SELL? · 5 AI AGENT</button>
-<!-- v1.42.0: 🔁 COPY TRADING — master -> kai slave, VPS Copy Manager khud MT5 banata hai -->
-<button id="cpBtn" class="dcBtn" onclick="location.href='copy.html'">🔁 COPY TRADING · MASTER → SLAVES</button>
-<!-- v1.47.0: 🧩 PATTERN — live chart + 14 pattern chart analysis + paper / liya -->
-<button id="ptBtn" class="dcBtn" onclick="location.href='pattern.html'">🧩 PATTERN · 14 CHART ANALYSIS</button>
-<!-- v1.48.0: 🤖 AGENT — 10 engine vote + ek final trade (AT Trading AI Agent jaisa) -->
-<button id="agBtn" class="dcBtn" onclick="location.href='agent.html'">🤖 AGENT · 10 ENGINE · EK FAISLA</button>
-<!-- v1.49.0: ⚡ SCALP 5M — chal rahi gold 5m candle: hari / laal % (asli data) + MT5 + maine liya -->
-<button id="scBtn" class="dcBtn" onclick="location.href='scalp.html'">⚡ SCALP 5M · GOLD CANDLE %</button>
+<!-- v1.49.3: user — 6 lambi patti hata kar Scan wale box jaisa doosra box (ek row, 6 button). ID wahi (app.js gkBtn) -->
+<div class="hTools hApps" id="hApps">
+<button id="gkBtn" aria-label="SAMU GOLD KILLER"><span class="ti">🥇</span><span>Gold</span></button>
+<button id="dcBtn" aria-label="BUY YA SELL? 5 AI agent" onclick="location.href='decide.html'"><span class="ti">🎯</span><span>Buy/Sell</span></button>
+<button id="cpBtn" aria-label="Copy trading" onclick="location.href='copy.html'"><span class="ti">🔁</span><span>Copy</span></button>
+<button id="ptBtn" aria-label="Pattern 14 chart" onclick="location.href='pattern.html'"><span class="ti">🧩</span><span>Pattern</span></button>
+<button id="agBtn" aria-label="Agent 10 engine" onclick="location.href='agent.html'"><span class="ti">🤖</span><span>Agent</span></button>
+<button id="scBtn" aria-label="Scalp 5m gold" onclick="location.href='scalp.html'"><span class="ti">⚡</span><span>Scalp</span></button></div>
 <section style="display:flex;justify-content:space-between;align-items:flex-end;padding:8px 18px 0">
 <button id="pairBtn" style="background:none;border:0;color:inherit;padding:0;text-align:left"><div style="font-size:24px;font-weight:800;display:flex;align-items:center;gap:6px"><span id="hPair">EURUSD</span><span id="icDown"></span></div><div style="font-size:12px;color:var(--mu)" id="hTitle"></div></button>
 <div style="text-align:right"><div style="font-size:26px;font-weight:800" class="mono" id="hPx">—</div><div style="font-size:12px;font-weight:700" id="hChg"></div></div></section>

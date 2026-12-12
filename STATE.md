@@ -1,5 +1,10 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.49.3 — 🏠 Home: 6 lambi patti ki jagah Scan jaisa doosra box (12 Dec 2026, user)
+- User: "Gold Killer, Buy ya Sell, Copy, Pattern, Agent, Scalp — Scan / Council / Flow wale box jaisa neeche ek aur row; patti hata kar box jaisa".
+- `index.html`: naya `.hTools.hApps` (#hApps) — ek row, 6 button: 🥇 Gold · 🎯 Buy/Sell · 🔁 Copy · 🧩 Pattern · 🤖 Agent · ⚡ Scalp. ID wahi (#gkBtn app.js se GOLD kholta), rang wahi (har button ka apna gradient). Purani `.dcBtn` patti markup se hati (CSS pada hai, nuksaan nahi).
+- Playwright (390px): dono box ek jaise, kuch overflow nahi, ⚡ Scalp dabane par scalp.html. Tests 133 pass.
+
 ## v1.49.2 — 🤖 AGENT v1.2.0: NO TRADE hataya, faisla phir v1.0 jaisa — par record imaandar (12 Dec 2026, user "V1.2")
 - User: "NO TRADE wala option nikaal ke pehle wala version rakhna". Preview (asli gold 15m par v1.0 vs v1.1 saath-saath) dikhaya; user ne beech ka raasta v1.2 chuna.
 - `src/agentrules.js`: `decide` disha = v1.0 (10 engine ka wazan wala jod; samooh sirf jaankari). `quality` = v1.0 niyam (10+ trade, 55%+, +0.1R+, 5+ engine, agreement bucket ghaate ka nahi), `MINREC` 10, `recOf` buckets phir 0–4 / 5–6 / 7–8 / 9–10.
