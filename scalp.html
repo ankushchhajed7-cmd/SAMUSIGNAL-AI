@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>SCALP 5M — SAMUSIGNAL AI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--tx:#f3efe6;--mu:#a39a86;--mu2:#7f7866;--gold:#e8c35a;--up:#2fe08a;--dn:#ff5d6c;--line:rgba(232,195,90,0.22);
+--metal:linear-gradient(120deg,#f7e08a 0%,#c9971f 30%,#fff6cf 48%,#b8bcc4 66%,#e8c35a 100%)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+#app{max-width:520px;margin:0 auto;min-height:100dvh;padding-bottom:40px}
+.mono{font-variant-numeric:tabular-nums}
+.lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--mu)}
+.mt{background:var(--metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+header.top{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 6px}
+header.top a.back{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);border:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:18px}
+header.top .tt{flex:1;min-width:0}
+.h1{font-family:Cinzel,serif;font-weight:700;font-size:21px;letter-spacing:2px;line-height:1.1}
+.ver{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:1px}
+header.top button.rf{width:38px;height:38px;border-radius:12px;background:rgba(47,224,138,0.1);border:1px solid rgba(47,224,138,0.4);color:var(--up);font-size:17px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 16px 0}
+.pill{font-size:10.5px;font-weight:800;letter-spacing:.5px;border-radius:999px;padding:4px 9px;border:1px solid var(--line);color:var(--mu);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pill.ok{color:var(--up);border-color:rgba(47,224,138,0.5)}
+.pill.warn{color:var(--gold);border-color:rgba(232,195,90,0.55)}
+.pill.bad{color:#ff8a95;border-color:rgba(255,93,108,0.5)}
+.wrap{padding:12px 16px 0;display:flex;flex-direction:column;gap:12px}
+.card{border-radius:18px;background:linear-gradient(180deg,rgba(232,195,90,0.06),rgba(255,255,255,0.01));border:1px solid var(--line);padding:14px}
+.k{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--mu);font-weight:800}
+.cond{font-family:Cinzel,serif;font-size:27px;font-weight:700;letter-spacing:1.5px;line-height:1.15;margin-top:4px}
+.cond.BUY{color:var(--up)}.cond.SELL{color:var(--dn)}.cond.NONE{color:var(--gold)}
+.sub{font-size:12px;color:var(--mu);line-height:1.5;margin-top:6px}
+.sub b{color:var(--tx)}
+.gr2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pc{border-radius:14px;padding:10px 6px;text-align:center;border:1px solid rgba(255,255,255,0.08);background:rgba(0,0,0,0.35)}
+.pc .n{font-family:Cinzel,serif;font-size:36px;font-weight:700;line-height:1.05}
+.pc .t{font-size:11px;font-weight:800;letter-spacing:1px}
+.pc.g{border-color:rgba(47,224,138,0.45)}.pc.g .n,.pc.g .t{color:var(--up)}
+.pc.r{border-color:rgba(255,93,108,0.45)}.pc.r .n,.pc.r .t{color:#ff8a95}
+.pc.big{box-shadow:0 0 18px rgba(232,195,90,0.18)}
+.split{height:9px;border-radius:9px;overflow:hidden;display:flex;margin-top:9px;background:rgba(255,255,255,0.08)}
+.split i{display:block;height:100%}
+.alert{border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.5;border:1px solid rgba(232,195,90,0.45);background:rgba(232,195,90,0.08);color:#f1dfaa;margin-top:9px}
+.alert.r{border-color:rgba(255,93,108,0.45);background:rgba(255,93,108,0.1);color:#ffc0c6}
+.sug{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12.5px;font-weight:700}
+.dir{font-size:11px;font-weight:900;letter-spacing:1px;border-radius:8px;padding:3px 8px}
+.dir.BUY{background:rgba(47,224,138,0.15);color:var(--up);border:1px solid rgba(47,224,138,0.4)}
+.dir.SELL{background:rgba(255,93,108,0.14);color:#ff8a95;border:1px solid rgba(255,93,108,0.4)}
+.btn{height:50px;border-radius:14px;border:0;font-weight:900;font-size:14px;letter-spacing:.5px;padding:0 12px}
+.btn.b{background:linear-gradient(135deg,#2fe08a,#1aa866);color:#02140a}
+.btn.s{background:linear-gradient(135deg,#ff5d6c,#c8323f);color:#2a0307}
+.btn.dim{opacity:.55}
+.btn.gold{background:var(--metal);color:#1a1408;width:100%}
+.btn.ghost{background:rgba(255,255,255,0.06);color:var(--tx);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.btns{display:flex;gap:8px}.btns .btn{flex:1}
+.note{font-size:11.5px;color:var(--mu);line-height:1.55}
+.acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.acc button{height:30px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mu);font-weight:800;font-size:11.5px;padding:0 9px}
+.acc button.on{background:rgba(124,196,240,0.16);color:#a9dcff;border-color:rgba(124,196,240,0.6)}
+.acc button.on.real{background:rgba(255,93,108,0.16);color:#ff9aa3;border-color:rgba(255,93,108,0.6)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.tile{border-radius:12px;padding:8px 4px;text-align:center;background:rgba(255,255,255,0.03);border:1px solid rgba(232,195,90,0.16);font-size:10px;color:var(--mu)}
+.tile b{display:block;font-family:Cinzel,serif;font-size:17px;color:var(--tx);margin-top:2px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06)}
+.row:first-child{border-top:0}
+.row .l2{font-size:10.5px;color:var(--mu)}
+.res{font-weight:900;font-size:12px;text-align:right;white-space:nowrap}
+.res.WIN,.res.OK{color:var(--up)}.res.LOSS,.res.NO{color:#ff8a95}.res.EVEN,.res.FLAT,.res.OPEN{color:var(--gold)}
+.mini{height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.05);color:var(--tx);font-weight:800;font-size:11px;padding:0 8px}
+table{width:100%;border-collapse:separate;border-spacing:3px;font-size:11px}
+th{font-size:9.5px;color:var(--mu);font-weight:800;text-align:center;padding:2px 0}
+td{text-align:center;border-radius:6px;padding:4px 0;font-weight:800;background:rgba(255,255,255,0.04)}
+td.hd{background:none;text-align:left;color:var(--mu);font-weight:700}
+td.cur{outline:1px solid var(--gold)}
+td small{display:block;font-size:9px;color:var(--mu2);font-weight:600}
+details summary{cursor:pointer;font-size:12.5px;font-weight:800;color:var(--gold);list-style:none}
+details summary::-webkit-details-marker{display:none}
+.tvbox{height:380px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0b0b0b;position:relative}
+.tvbox .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:12px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.sheet .in{width:100%;max-width:520px;background:#0d0c09;border-top:1px solid var(--gold);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#14120c;border:1px solid var(--gold);color:var(--tx);padding:10px 16px;border-radius:12px;font-size:13px;max-width:88%;z-index:50;display:none;text-align:center}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <a class="back" href="index.html" title="SAMUSIGNAL AI" onclick="return goHome(event)">←</a>
+    <script>function goHome(e){ try{ var r = document.referrer ? new URL(document.referrer) : null;
+      if(r && r.origin === location.origin && history.length > 1){ e.preventDefault(); history.back(); return false } }catch(x){}
+      e.preventDefault(); location.replace(new URL("index.html", location.href).href); return false }</script>
+    <div class="tt"><div class="h1 mt">⚡ SCALP 5M</div><div class="lbl">GOLD · चल रही candle · <span class="ver" id="pVer"></span></div></div>
+    <button class="rf" id="pRef" title="Refresh — naya version">⟳</button>
+  </header>
+  <div class="chips" id="chips"></div>
+  <div class="wrap" id="main"></div>
+  <div class="wrap">
+    <div class="k">TradingView live chart · XAUUSD 5m</div>
+    <div class="tvbox" id="tvBox"></div>
+    <div id="tabBox"></div>
+  </div>
+</div>
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div id="toast"></div>
+<script type="module" src="src/scalp.js"></script>
+</body>
+</html>
