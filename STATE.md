@@ -1,5 +1,13 @@
 # STATE — SAMUSIGNAL AI
 
+## v1.50.0 — 🏛 AI GOLD page: AI GOLD INTELLIGENCE Phase 1 dashboard, sirf dekhna (AI GOLD v1.0.0) (16 Dec 2026, user "Yes")
+- Plan (16 Dec final, [Whiteboard](https://claude.ai/artifact/TNLmuH87u3eVi6MFD1A4Tt)): AI GOLD INTELLIGENCE ka phone hissa isi app me ek page (Flutter nahi). Phase 1 = sirf dekhna, koi order / command nahi.
+- Naya `aigold.html` + `src/aigold.js` (UI) + `src/aigoldrules.js` (pure) + `tests/aigold.test.mjs` (7 test). Home doosre box me 7th button 🏛 AI Gold (#agiBtn, gold + silver mirror), box 6 → 7 column (390px par sab label fit).
+- Data: VPS collector (repo AI-SAMU-INTELLIGENCE v0.2.0) har 30 sec Firebase `/personalfx/aigold/<last4>` (forexdiagnosis). Page har 15 sec padhta (~1-2 KB).
+- Dikhata: VPS / MT5 / EA GUARD chips, risk banner (OK / WARN / DAILY_STOP / MAXDD_STOP / EMERGENCY / NOT_DEMO…), equity (cent = USD bhi), balance / floating / margin level, equity 24h line, aaj / hafta / mahina realized P/L, daily loss 3% + max DD 5% bars (EA ki ginti), naye trade allowed / band, khule trade, engines (AI Phase 3, Fixed Phase 2, Hedge Ladder shuru me band).
+- Data 3 min se purana = poori screen dhundli + peeli patti. Data nahi = install ka sandesh.
+- Tests 140 pass. Playwright (390px, nakli Firebase) se good / stale / empty + home row jaancha.
+
 ## v1.49.3 — 🏠 Home: 6 lambi patti ki jagah Scan jaisa doosra box (12 Dec 2026, user)
 - User: "Gold Killer, Buy ya Sell, Copy, Pattern, Agent, Scalp — Scan / Council / Flow wale box jaisa neeche ek aur row; patti hata kar box jaisa".
 - `index.html`: naya `.hTools.hApps` (#hApps) — ek row, 6 button: 🥇 Gold · 🎯 Buy/Sell · 🔁 Copy · 🧩 Pattern · 🤖 Agent · ⚡ Scalp. ID wahi (#gkBtn app.js se GOLD kholta), rang wahi (har button ka apna gradient). Purani `.dcBtn` patti markup se hati (CSS pada hai, nuksaan nahi).
